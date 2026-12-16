@@ -62,7 +62,7 @@ object SafeWalk : Module(
         if (forward != 0f || strafe != 0f) {
             val keyed = Vec2(strafe, forward).normalized()
             val speed = player.speed
-            val yaw = player.yRot * (Math.PI.toFloat() / 180f)
+            val yaw = Math.toRadians(player.yRot.toDouble())
             val sin = Mth.sin(yaw)
             val cos = Mth.cos(yaw)
             dx += keyed.x * speed * cos - keyed.y * speed * sin

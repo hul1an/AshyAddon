@@ -78,7 +78,7 @@ object AutoGlyph : Module(
             val now = System.nanoTime()
             while (recent.isNotEmpty() && now - recent.peekFirst().nanos > KEEP_NANOS) recent.removeFirst()
             when {
-                self == null || mc.screen != null || !holding(self) -> {
+                self == null || mc.gui.screen() != null || !holding(self) -> {
                     stop()
                     heldTicks = 0
                 }
@@ -122,7 +122,7 @@ object AutoGlyph : Module(
 
     private fun start(self: LocalPlayer) {
         val eye = self.eyePosition
-        val camera = mc.gameRenderer.mainCamera
+        val camera = mc.gameRenderer.mainCamera()
         val from = camera.position()
         val yaw = camera.yRot()
         val pitch = camera.xRot()

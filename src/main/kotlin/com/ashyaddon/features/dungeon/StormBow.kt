@@ -35,8 +35,8 @@ object StormBow : Module(
     private val releaseTime by NumberSetting("Release Time", 34.25, 20.0..45.0, 0.05, desc = "Seconds into the fight the shot is due. With Auto Release off, a sound plays instead.", unit = "s")
     private val autoWalk by BooleanSetting("Auto Walk", false, desc = "Walks you into position before the shot.")
     private val walkStartTime by NumberSetting("Walk Start Time", 30.0, 20.0..45.0, 0.05, desc = "How far into the fight the walk begins.", unit = "s").withDependency { autoWalk }
-    private val bow by StringSetting("Held Bow", "Last Breath", 64, desc = "The bow it waits for you to hold. Part of the name is enough.")
-    private val swapTo by StringSetting("Swap To", "Terminator", 64, desc = "What to hold once the shot has gone.")
+    private val bow by StringSetting("Held Bow", "Last Breath", 64, desc = "The bow it waits for you to hold. Part of the name is enough.", placeholder = "")
+    private val swapTo by StringSetting("Swap To", "Terminator", 64, desc = "What to hold once the shot has gone.", placeholder = "")
 
     private const val STORM_START = "[BOSS] Storm: Pathetic Maxor, just like expected."
     private const val STORM_END = "[BOSS] Storm: I should have known that I stood no chance."

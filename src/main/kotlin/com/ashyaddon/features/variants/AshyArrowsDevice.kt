@@ -32,7 +32,7 @@ object AshyArrowsDevice : Module(
     category = Category.BOSS,
     description = "Shoots the arrows device targets for you while you stand on the plate."
 ) {
-    private val bow by StringSetting("Bow", "Terminator", 64, desc = "The bow it waits for you to hold. Part of the name is enough.")
+    private val bow by StringSetting("Bow", "Terminator", 64, desc = "The bow it waits for you to hold. Part of the name is enough.", placeholder = "")
     private val dungeonsOnly by BooleanSetting("Dungeons Only", true, desc = "Only works in floor seven's boss arena.")
 
     private data class Cell(val x: Int, val y: Int)
@@ -75,7 +75,7 @@ object AshyArrowsDevice : Module(
                         pendingShotAt = lastShot
                     }
                 }
-                updated.block == Blocks.BLUE_TERRACOTTA && key in emeraldSpawned -> {
+                updated.block == Blocks.DYED_TERRACOTTA.blue() && key in emeraldSpawned -> {
                     emeraldSpawned.remove(key)
                     scores[key] = 0
                     for (aim in adjacentAimPoints(pos.x, pos.y)) {

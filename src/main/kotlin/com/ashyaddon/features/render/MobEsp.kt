@@ -31,7 +31,7 @@ object MobEsp : Module(
     category = Category.RENDER,
     description = "Boxes mobs you pick and your slayer boss."
 ) {
-    private var mobs by StringSetting("Mobs", "", 512, desc = "Entity ids or name words to box, comma separated, like blaze, zealot.")
+    private var mobs by StringSetting("Mobs", "", 512, desc = "Entity ids or name words to box, comma separated, like blaze, zealot.", placeholder = "")
     private val addLooked by ActionSetting("Add Mob In Crosshair", desc = "Adds whatever mob you are looking at to the list.") { addLooked() }
     private val clearList by ActionSetting("Clear List", desc = "Empties the list.") { mobs = "" }
     private val matchNames by BooleanSetting("Match Names", true, desc = "Also matches mobs by their name and nametag, so renamed mobs still count.")
@@ -53,7 +53,7 @@ object MobEsp : Module(
         on<RenderExtractEvent> {
             val self = mc.player ?: return@on
             val level = mc.level ?: return@on
-            if (mc.options.hideGui) return@on
+            if (mc.gui.hud.isHidden) return@on
             val done = HashSet<Int>()
             val depth = !throughWalls
             if (slayer) {

@@ -69,7 +69,7 @@ object Velocity : Module(
             val close = closingSpeed()
             val targetX = -kbDirX * close
             val targetZ = -kbDirZ * close
-            val yaw = player.yRot * (Math.PI.toFloat() / 180f)
+            val yaw = Math.toRadians(player.yRot.toDouble())
             val sin = Mth.sin(yaw)
             val cos = Mth.cos(yaw)
             val walk = if (player.isSprinting) player.speed / SPRINT_MULTIPLIER else player.speed

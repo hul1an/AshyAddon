@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.phys.Vec3
 
-private fun handFree(self: LocalPlayer?) = self != null && mc.gameMode != null && mc.screen == null && self.isAlive
+private fun handFree(self: LocalPlayer?) = self != null && mc.gameMode != null && mc.gui.screen() == null && self.isAlive
 
 /** Drops a deployable from the hotbar at the start of each of our bosses, then swaps back. */
 internal class AutoOrb(private val on: () -> Boolean, private val id: () -> String) {

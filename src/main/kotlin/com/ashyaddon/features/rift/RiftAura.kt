@@ -6,13 +6,14 @@ import com.ashyaddon.utils.SilentAim
 import com.odtheking.odin.OdinMod.mc
 import com.odtheking.odin.utils.skyblock.Island
 import com.odtheking.odin.utils.skyblock.LocationUtils
+import kotlin.math.roundToInt
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.item.component.SwingAnimation
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec3
-import kotlin.math.roundToInt
 
 /** Holding [itemId] in the Rift: eases the server-side aim onto the nearest target and keeps using the item on it. */
 abstract class RiftAura(private val itemId: String) {
@@ -33,7 +34,7 @@ abstract class RiftAura(private val itemId: String) {
         val self = mc.player
         held = self != null && LocationUtils.isCurrentArea(Island.Rift) && ItemTags.skyblockId(self.mainHandItem) == itemId
         val gameMode = mc.gameMode
-        if (self == null || mc.level == null || gameMode == null || mc.screen != null || !held) return standDown()
+        if (self == null || mc.level == null || gameMode == null || mc.gui.screen() != null || !held) return standDown()
         val eye = SilentAim.sentEye(self)
         val reach = self.entityInteractionRange()
         val target = target(eye, reach + TURN_MARGIN) ?: return standDown()
@@ -44,7 +45,7 @@ abstract class RiftAura(private val itemId: String) {
         if (!turn(eye, box, wireYaw, wirePitch)) return standDown()
         if (hit.isPresent && cooldown == 0) {
             val result = gameMode.interact(self, target, EntityHitResult(target, hit.get()), InteractionHand.MAIN_HAND)
-            if (result is InteractionResult.Success && result.swingSource() == InteractionResult.SwingSource.CLIENT) self.swing(InteractionHand.MAIN_HAND)
+            if (result is InteractionResult.Success && result.swingSource() == InteractionResult.SwingSource.PREDICTED) self.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false)
             cooldown = RIGHT_CLICK_DELAY
         }
     }

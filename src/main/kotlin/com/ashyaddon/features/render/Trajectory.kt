@@ -63,7 +63,7 @@ object Trajectory : Module(
         on<RenderExtractEvent> {
             val player = mc.player ?: return@on
             val level = mc.level ?: return@on
-            if (mc.options.hideGui || !mc.options.cameraType.isFirstPerson) return@on
+            if (mc.gui.hud.isHidden || !mc.options.cameraType.isFirstPerson) return@on
             val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
             val flights = flights(level, partialTick)
             if (flights.isEmpty()) return@on
@@ -103,6 +103,7 @@ object Trajectory : Module(
         if (!held.`is`(Items.BOW) && !held.`is`(Items.ENDER_PEARL)) {
             held = player.offhandItem
             hand = InteractionHand.OFF_HAND
+        }
         val pearl = held.`is`(Items.ENDER_PEARL) && pearls
         var power = 0f
         var terminator = false
@@ -132,8 +133,8 @@ object Trajectory : Module(
     }
 
     private fun direction(yaw: Float, pitch: Float): Vec3 {
-        val yawRad = yaw * (Math.PI.toFloat() / 180f)
-        val pitchRad = pitch * (Math.PI.toFloat() / 180f)
+        val yawRad = Math.toRadians(yaw.toDouble())
+        val pitchRad = Math.toRadians(pitch.toDouble())
         return Vec3((-Mth.sin(yawRad) * Mth.cos(pitchRad)).toDouble(), (-Mth.sin(pitchRad)).toDouble(), (Mth.cos(yawRad) * Mth.cos(pitchRad)).toDouble()).normalize()
     }
 

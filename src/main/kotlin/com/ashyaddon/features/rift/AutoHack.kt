@@ -73,7 +73,7 @@ object AutoHack : Module(
         }
         on<RenderExtractEvent> {
             val player = mc.player ?: return@on
-            if (mc.options.hideGui || !LocationUtils.isCurrentArea(Island.Rift)) return@on
+            if (mc.gui.hud.isHidden || !LocationUtils.isCurrentArea(Island.Rift)) return@on
             if (ItemTags.skyblockId(player.getItemBySlot(EquipmentSlot.HEAD)) != VISOR_ID) return@on
             for (terminal in TERMINALS) {
                 val finished = terminal.colour in done
@@ -147,7 +147,7 @@ object AutoHack : Module(
 
     private fun menu(title: String): ChestMenu? {
         val player = mc.player ?: return null
-        val screen = mc.screen ?: return null
+        val screen = mc.gui.screen() ?: return null
         val menu = player.containerMenu as? ChestMenu ?: return null
         if (mc.gameMode == null || !LocationUtils.isCurrentArea(Island.Rift)) return null
         return if (screen.title.string.noControlCodes.trim() == title) menu else null

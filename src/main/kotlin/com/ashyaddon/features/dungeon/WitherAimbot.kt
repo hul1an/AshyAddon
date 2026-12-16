@@ -14,6 +14,7 @@ import com.odtheking.odin.utils.skyblock.dungeon.DungeonUtils
 import com.odtheking.odin.utils.skyblock.dungeon.M7Phases
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.boss.wither.WitherBoss
+import net.minecraft.world.item.component.SwingAnimation
 
 /** Swings only once the server has seen us facing the boss, so every swing lands. */
 object WitherAimbot : Module(
@@ -40,7 +41,7 @@ object WitherAimbot : Module(
         on<TickStartEvent> {
             val self = mc.player
             val level = mc.level
-            if (self == null || level == null || mc.screen != null || !DungeonUtils.inBoss || !DungeonUtils.isFloor(7)) return@on releaseAim()
+            if (self == null || level == null || mc.gui.screen() != null || !DungeonUtils.inBoss || !DungeonUtils.isFloor(7)) return@on releaseAim()
             if (holdLeft && !mc.options.keyAttack.isDown) return@on releaseAim()
             val selected = when (DungeonUtils.getF7Phase()) {
                 M7Phases.P1 -> maxor
@@ -67,7 +68,7 @@ object WitherAimbot : Module(
             val sentRay = eye.add(RotationUtils.dir(self.yRotLast, self.xRotLast).scale(128.0))
             val facing = target.boundingBox.inflate(0.25).clip(eye, sentRay).isPresent
             if (autoHit && headingOnWire && facing && serverTick - lastSwingTick >= SWING_GAP_TICKS) {
-                self.swing(InteractionHand.MAIN_HAND)
+                self.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false)
                 lastSwingTick = serverTick
             }
         }

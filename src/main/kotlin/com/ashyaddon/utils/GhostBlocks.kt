@@ -74,7 +74,7 @@ object GhostBlocks {
 
     private fun chunkReplaced(chunk: ChunkPos) {
         if (!any) return
-        ghosts.keys.removeIf { ChunkPos(it) == chunk }
+        ghosts.keys.removeIf { ChunkPos.containing(it) == chunk }
         if (ghosts.isEmpty()) any = false
     }
 

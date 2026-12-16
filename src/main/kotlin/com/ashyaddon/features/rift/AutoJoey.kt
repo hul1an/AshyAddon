@@ -8,15 +8,16 @@ import com.odtheking.odin.events.core.on
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.skyblock.Island
 import com.odtheking.odin.utils.skyblock.LocationUtils
+import kotlin.math.max
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.SwingAnimation
 import net.minecraft.world.level.block.BasePressurePlateBlock
 import net.minecraft.world.phys.AABB
-import kotlin.math.max
 
 /** Hitting Joey's plate with a hot dog in hand hands it over; this cycles through every hot dog you carry. */
 object AutoJoey : Module(
@@ -40,7 +41,7 @@ object AutoJoey : Module(
             tick++
             val self = mc.player ?: return@on
             val gameMode = mc.gameMode ?: return@on
-            if (mc.level == null || mc.screen != null || !LocationUtils.isCurrentArea(Island.Rift)) return@on
+            if (mc.level == null || mc.gui.screen() != null || !LocationUtils.isCurrentArea(Island.Rift)) return@on
             if ((0 until 36).none { isHotDog(self.inventory.getItem(it)) }) return@on
             val plate = nearestPlate(self) ?: return@on
             if (refill(self)) return@on
@@ -50,7 +51,7 @@ object AutoJoey : Module(
                 self.inventory.selectedSlot = slot
                 gameMode.ensureHasSentCarriedItem()
                 gameMode.startDestroyBlock(plate, Direction.UP)
-                self.swing(InteractionHand.MAIN_HAND)
+                self.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false)
                 clickedAt[slot] = tick
                 return@on
             }

@@ -177,7 +177,7 @@ object AntiNicker : Module(
     }
 
     private fun tally(player: UUID, nick: String, seen: Map<String, String>) {
-        if (player !in nicked || player in identified) return
+        if (!nicked.containsKey(player) || player in identified) return
         val votes = seen.values.filter { it.isNotEmpty() && it != NickLookups.compact(player) }.groupingBy { it }.eachCount()
         val agreed = votes.entries.firstOrNull { it.value >= ITEMS_TO_AGREE }
         if (agreed != null && identified.add(player)) {

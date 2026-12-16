@@ -41,7 +41,7 @@ object Alerts : Module(
         on<TickEvent.End> {
             val self = mc.player ?: return@on
             val level = mc.level ?: return@on
-            if (mc.screen != null || Places.inTown() || (!threat && !mid)) return@on
+            if (mc.gui.screen() != null || Places.inTown() || (!threat && !mid)) return@on
             val now = System.currentTimeMillis()
             val gap = (cooldown * 1000).toLong()
             val eye = self.eyePosition

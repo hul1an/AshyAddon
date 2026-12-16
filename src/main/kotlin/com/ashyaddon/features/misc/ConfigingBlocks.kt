@@ -7,7 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import com.odtheking.odin.events.TickEvent
 import com.odtheking.odin.events.core.on
 import com.odtheking.odin.features.Module
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback
@@ -18,7 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
-import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.item.FallingBlockEntity
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.ItemStack
@@ -46,9 +46,9 @@ object ConfigingBlocks : Module(
     init {
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
             dispatcher.register(
-                ClientCommandManager.literal("cb")
+                ClientCommands.literal("cb")
                     .executes { ashyMessage("Use /cb select <block> or /cb em."); 1 }
-                    .then(ClientCommandManager.literal("em").executes {
+                    .then(ClientCommands.literal("em").executes {
                         if (!enabled) ashyMessage("Configing Blocks is off, select a block first.")
                         else {
                             editMode = !editMode
@@ -56,8 +56,8 @@ object ConfigingBlocks : Module(
                         }
                         1
                     })
-                    .then(ClientCommandManager.literal("select").then(
-                        ClientCommandManager.argument("block", StringArgumentType.greedyString())
+                    .then(ClientCommands.literal("select").then(
+                        ClientCommands.argument("block", StringArgumentType.greedyString())
                             .suggests { _, builder -> BuiltInRegistries.BLOCK.keySet().forEach { builder.suggest(it.toString()) }; builder.buildFuture() }
                             .executes { select(StringArgumentType.getString(it, "block")); 1 }
                     ))
@@ -150,7 +150,7 @@ object ConfigingBlocks : Module(
     private fun startFalling(level: ClientLevel, pos: BlockPos, state: BlockState) {
         if (placed.remove(pos) == null) return
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3)
-        val entity = FallingBlockEntity(EntityType.FALLING_BLOCK, level)
+        val entity = FallingBlockEntity(EntityTypes.FALLING_BLOCK, level)
         entity.blockState = state
         entity.setPos(pos.x + 0.5, pos.y.toDouble(), pos.z + 0.5)
         entity.setStartPos(pos)

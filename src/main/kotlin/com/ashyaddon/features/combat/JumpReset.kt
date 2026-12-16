@@ -59,7 +59,7 @@ object JumpReset : Module(
     private fun gain(yaw: Float): Double {
         val kb = hypot(kbX, kbZ)
         if (kb < 1.0E-6) return 0.0
-        val radians = yaw * (Math.PI.toFloat() / 180f)
+        val radians = Math.toRadians(yaw.toDouble())
         val x = kbX - Mth.sin(radians) * SPRINT_BOOST
         val z = kbZ + Mth.cos(radians) * SPRINT_BOOST
         return (kb - hypot(x, z)) / kb

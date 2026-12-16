@@ -66,13 +66,13 @@ object InfestedAura : Module(
         }
         on<RenderExtractEvent> {
             val self = mc.player ?: return@on
-            if (!aura.held || mc.options.hideGui) return@on
+            if (!aura.held || mc.gui.hud.isHidden) return@on
             for (entity in mc.level?.getEntities(self, self.boundingBox.inflate(ESP_RANGE)) { aura.isTarget(it) } ?: return@on) {
                 drawStyledBox(entity.boundingBox, vermin(entity)?.colour ?: continue, BoxStyle.OUTLINE, false)
             }
         }
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("ashyaddon", "infested_aura_kind")) { graphics, _ ->
-            if (!enabled || !swapOnClick || !aura.held || mc.screen != null) return@addLast
+            if (!enabled || !swapOnClick || !aura.held || mc.gui.screen() != null) return@addLast
             val text = Component.literal(selected.label)
             val width = mc.font.width(text)
             val pose = graphics.pose()

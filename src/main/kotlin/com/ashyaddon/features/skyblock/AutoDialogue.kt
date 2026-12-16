@@ -5,6 +5,7 @@ import com.odtheking.odin.events.core.on
 import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.TextColor
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
@@ -110,5 +111,5 @@ object AutoDialogue : Module(
     private fun bare(option: Option) =
         option.text.replace(Regex("[\\u2460-\\u2473]"), "").replace(Regex("\\s+"), " ").trim().removePrefix("[").removeSuffix("]").trim()
 
-    private fun Option.isColour(formatting: ChatFormatting) = formatting.color != null && colour == formatting.color
+    private fun Option.isColour(formatting: ChatFormatting) = colour == TextColor.fromLegacyFormat(formatting)?.value
 }

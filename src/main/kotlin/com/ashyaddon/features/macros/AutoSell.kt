@@ -19,8 +19,8 @@ object AutoSell : Module(
     description = "Sells useless dungeon items when you open the sell menu."
 ) {
     private val dungeonItems by BooleanSetting("Dungeon Items", true, desc = "Sells items whose type says Dungeon, like a Rare Dungeon Sword. Turn it off to sell only what is on the sell list.")
-    private val sellList by StringSetting("Sell List", "", 256, desc = "Other items it is allowed to sell, by name, comma separated.")
-    private val protectList by StringSetting("Protect List", "", 256, desc = "Items it must never sell, comma separated, on top of the built-in protections.")
+    private val sellList by StringSetting("Sell List", "", 256, desc = "Other items it is allowed to sell, by name, comma separated.", placeholder = "")
+    private val protectList by StringSetting("Protect List", "", 256, desc = "Items it must never sell, comma separated, on top of the built-in protections.", placeholder = "")
     private val delay by NumberSetting("Delay", 100, 100..200, 50, desc = "How long to wait between one sale and the next.", unit = "ms")
 
     private const val COOLDOWN_MS = 500L

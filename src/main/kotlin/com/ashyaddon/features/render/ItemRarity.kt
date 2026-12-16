@@ -58,7 +58,7 @@ object ItemRarity : Module(
 
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("ashyaddon", "item_rarity")) { graphics, _ ->
             val player = mc.player
-            if (!enabled || !hotbar || player == null || mc.options.hideGui || mc.gui.screen() != null) return@attachElementAfter
+            if (!enabled || !hotbar || player == null || mc.gui.hud.isHidden || mc.gui.screen() != null) return@attachElementAfter
             val alpha = (opacity / 100.0 * 255.0).toInt()
             if (alpha <= 0) return@attachElementAfter
             val left = graphics.guiWidth() / 2 - 91

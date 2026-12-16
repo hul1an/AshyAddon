@@ -15,7 +15,7 @@ object AutoClose : Module(
     category = Category.DUNGEON,
     description = "Closes dungeon chests before their menu opens."
 ) {
-    private val titles by StringSetting("Titles", "Chest, Large Chest", 128, desc = "The menu titles to close on sight, comma separated.")
+    private val titles by StringSetting("Titles", "Chest, Large Chest", 128, desc = "The menu titles to close on sight, comma separated.", placeholder = "")
     private val dungeonsOnly by BooleanSetting("Dungeons Only", true, desc = "Only closes these menus inside a dungeon.")
 
     init {

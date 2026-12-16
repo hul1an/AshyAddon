@@ -21,7 +21,7 @@ object GhostBlocksModule : Module(
     category = Categories.MISC,
     description = "Hides the blocks you look at so you can see through them, like the 1.8.9 feature."
 ) {
-    private val key by KeybindSetting("Key", InputConstants.getKey("key.keyboard.g"), desc = "Hold to hide the blocks you're looking at. Right click one to bring it back.")
+    private val hideKey by KeybindSetting("Key", InputConstants.getKey("key.keyboard.g"), desc = "Hold to hide the blocks you're looking at. Right click one to bring it back.")
     private val range by NumberSetting("Range", 4, 1..6, 1, desc = "How many blocks deep the hiding goes.", unit = " blocks")
 
     // ray march step along the look vector
@@ -30,7 +30,7 @@ object GhostBlocksModule : Module(
     init {
         on<TickEvent.End> {
             val self = mc.player ?: return@on
-            if (mc.gui.screen() != null || !key.isDown()) return@on
+            if (mc.gui.screen() != null || !hideKey.isDown()) return@on
             val eye = self.eyePosition
             val look = self.getViewVector(1f)
             val at = BlockPos.MutableBlockPos()

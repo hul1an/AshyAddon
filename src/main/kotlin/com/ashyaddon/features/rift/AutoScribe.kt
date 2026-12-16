@@ -164,7 +164,7 @@ object AutoScribe : Module(
         val level = mc.level ?: return false
         val at = oursAt ?: return false
         if (level.gameTime - oursHitAt > OURS_TICKS && coal.isEmpty()) return false
-        val centre = pos.center
+        val centre = Vec3.atCenterOf(pos)
         val mine = horizontal(centre, at)
         if (mine > CLAIM_RANGE) return false
         // coal closer to someone else's Scribe is theirs

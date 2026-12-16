@@ -10,7 +10,7 @@ import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
 import com.odtheking.odin.features.Module
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.util.Util
+import com.mojang.blaze3d.Blaze3D
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
@@ -29,7 +29,7 @@ object FunnyChat : Module(
     private val style by SelectorSetting("Style", Style.FULLWIDTH, desc = "Normal chat leaves what you type alone and only writes your copypastas in fullwidth. Fullwidth writes ｌｉｋｅ ｔｈｉｓ, Leet writes l1k3 7h15, Both does the two together.")
     private val openList by ActionSetting("Copypasta List", desc = "Opens copypastas.json. One copypasta per line in quotes, commas between. Typing the words of one sends the whole copypasta, symbols included.") {
         reloadIfChanged()
-        Util.getPlatform().openPath(file)
+        Blaze3D.openPath(file)
     }
 
     private const val CHAT_LIMIT = 256

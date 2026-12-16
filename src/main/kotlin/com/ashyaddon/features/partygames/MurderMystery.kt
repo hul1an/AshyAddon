@@ -26,10 +26,10 @@ object MurderMystery : Module(
     category = Categories.MISC,
     description = "Marks who the murderer and detective are."
 ) {
-    private val match by StringSetting("Scoreboard Match", "MURDER\\s*MYSTERY", 128, desc = "Pattern in the sidebar title that means you're in Murder Mystery.")
-    private val inRound by StringSetting("In-Round Match", "(?:Time\\s*Left|Innocents\\s*Left|Role)\\s*:", 128, desc = "Pattern in the sidebar that means a round has started.")
+    private val match by StringSetting("Scoreboard Match", "MURDER\\s*MYSTERY", 128, desc = "Pattern in the sidebar title that means you're in Murder Mystery.", placeholder = "")
+    private val inRound by StringSetting("In-Round Match", "(?:Time\\s*Left|Innocents\\s*Left|Role)\\s*:", 128, desc = "Pattern in the sidebar that means a round has started.", placeholder = "")
     private val remember by BooleanSetting("Remember Roles", true, desc = "Remembers each player's role for the rest of the round once it's revealed.")
-    private val extraKnives by StringSetting("Extra Knives", "", 256, desc = "Item ids to treat as a knife on top of the built-in list, comma separated.")
+    private val extraKnives by StringSetting("Extra Knives", "", 256, desc = "Item ids to treat as a knife on top of the built-in list, comma separated.", placeholder = "")
     private val detectiveColor by ColorSetting("Detective", Color(0xFF3C8AFF.toInt()), true, desc = "The colour the detective is marked in.")
     private val murdererColor by ColorSetting("Murderer", Color(0xFFFF3C3C.toInt()), true, desc = "The colour the murderer is marked in.")
 

@@ -65,7 +65,7 @@ object DamageTags : Module(
         }
 
         on<RenderExtractEvent> {
-            if (mc.options.hideGui) return@on
+            if (mc.gui.hud.isHidden) return@on
             val now = System.currentTimeMillis()
             val life = (length * 1000).toLong()
             for (tag in tags) {

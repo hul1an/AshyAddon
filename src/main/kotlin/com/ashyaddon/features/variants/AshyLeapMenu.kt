@@ -47,7 +47,7 @@ object AshyLeapMenu : Module(
             val self = mc.player ?: return@on
             pendingName?.let { name ->
                 if (++waited > MENU_WAIT_TICKS) return@on run { pendingName = null }
-                val screen = mc.screen as? AbstractContainerScreen<*> ?: return@on
+                val screen = mc.gui.screen() as? AbstractContainerScreen<*> ?: return@on
                 if (screen.title.string !in setOf("Spirit Leap", "Teleport to Player")) return@on
                 val slot = screen.menu.slots.subList(11, 16).firstOrNull { it.item.hoverName.string.substringAfter(' ').equals(name, true) } ?: return@on
                 self.clickSlot(slot.index)
@@ -55,7 +55,7 @@ object AshyLeapMenu : Module(
                 return@on
             }
             val target = target() ?: return@on
-            if (mc.screen != null || !holdingLeap()) return@on
+            if (mc.gui.screen() != null || !holdingLeap()) return@on
             var clicked = false
             while (mc.options.keyAttack.consumeClick()) clicked = true
             if (!clicked) return@on

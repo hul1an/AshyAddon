@@ -86,7 +86,7 @@ object TerminalAura : Module(
             if (mc.level == null || !inP3()) return@on
             if (System.currentTimeMillis() - lastTeleport < teleportDelay) return@on
             if (TerminalUtils.currentTerm != null) return@on run { pending = 0 }
-            if (pending > 0 || self.hasContainerOpen() || mc.screen != null) return@on
+            if (pending > 0 || self.hasContainerOpen() || mc.gui.screen() != null) return@on
             if (System.currentTimeMillis() - closedAt < reopenDelay) return@on
             val eye = SilentAim.sentEye(self)
             if (mode == Mode.TRIGGERBOT) {

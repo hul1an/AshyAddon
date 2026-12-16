@@ -34,14 +34,15 @@ object AutoChest : Module(
     private val delay by NumberSetting("Delay", 150, 50..600, 10, desc = "How long to wait between taking one item and the next.", unit = "ms")
     private val autoClose by BooleanSetting("Auto Close", true, desc = "Closes the chest once there is nothing left to take.")
     private val onlyUpgrades by BooleanSetting("Only Upgrades", true, desc = "Leaves weapons and armour behind unless they beat what you already carry.")
-    private val blacklist by StringSetting("Never Take", "", 256, desc = "Comma separated names it always leaves in the chest.")
+    private val blacklist by StringSetting("Never Take", "", 256, desc = "Comma separated names it always leaves in the chest.", placeholder = "")
     private val guiCheck by SelectorSetting("Gui Check", GuiCheck.SMART, desc = "Smart leaves windows that are mostly buttons alone. Strict also wants a name it knows.")
-    private val titles by StringSetting("Titles", "chest,cofre,coffre,truhe,kiste", 256, desc = "Comma separated window names that count as a chest.").withDependency { guiCheck == GuiCheck.STRICT }
+    private val titles by StringSetting("Titles", "chest,cofre,coffre,truhe,kiste", 256, desc = "Comma separated window names that count as a chest.", placeholder = "").withDependency { guiCheck == GuiCheck.STRICT }
     private val skipMenuItems by BooleanSetting("Skip Buttons", true, desc = "Never takes an item that reads like a button rather than loot.")
     private val menuWords by StringSetting(
         "Button Words",
         "click,right click,shop,lobby,hub,teleport,exit,play,back,close,next page,previous page,selector,profile,settings,cosmetics,gadget,emote,friends,recipe book",
-        512, desc = "Words that give a button away. An item named with one of these is treated as a button."
+        512, desc = "Words that give a button away. An item named with one of these is treated as a button.",
+        placeholder = ""
     ).withDependency { skipMenuItems }
 
     private const val MAIN_INV_SLOTS = 36

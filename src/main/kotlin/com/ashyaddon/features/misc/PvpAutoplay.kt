@@ -20,7 +20,7 @@ object PvpAutoplay : Module(
     description = "Queues the same game again when a game puts you back in the lobby."
 ) {
     private val delay by NumberSetting("Delay", 3.0, 0.0..20.0, 0.5, desc = "How long to wait in the lobby before joining the next game.", unit = "s")
-    private val override by StringSetting("Mode", "", 64, desc = "Join this game instead of the one you just played, as /play spells it: bedwars_eight_one for solo Bed Wars. Empty plays the same game again.")
+    private val override by StringSetting("Mode", "", 64, desc = "Join this game instead of the one you just played, as /play spells it: bedwars_eight_one for solo Bed Wars. Empty plays the same game again.", placeholder = "")
     private val announce by BooleanSetting("Announce", true, desc = "Says in chat which game it is about to join.")
 
     private var seen = 0L

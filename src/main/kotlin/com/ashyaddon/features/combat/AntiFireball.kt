@@ -15,6 +15,7 @@ import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingPr
 import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball
 import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball
+import net.minecraft.world.item.component.SwingAnimation
 import net.minecraft.world.phys.Vec3
 
 /** Aims silently one tick, then hits the fireball on the next once the server has that rotation. */
@@ -51,7 +52,7 @@ object AntiFireball : Module(
             aimedId = -1
             if (aimed != null && now >= nextSwat && admits(aimed, player) && serverRayHits(aimed, sentEye, player.yRotLast, player.xRotLast, player)) {
                 gameMode.attack(player, aimed)
-                player.swing(InteractionHand.MAIN_HAND)
+                player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false)
                 nextSwat = now + delay
                 return@on stand()
             }
