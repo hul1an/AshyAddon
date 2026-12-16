@@ -1,0 +1,29 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.ashyaddon.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "client": [
+    "AbstractContainerScreenMixin",
+    "BlockStateBaseMixin",
+    "CameraMixin",
+    "DeltaTrackerTimerMixin",
+    "EntityMixin",
+    "GameRendererMixin",
+    "KeyboardHandlerMixin",
+    "KeyboardInputMixin",
+    "LivingEntityMixin",
+    "LivingEntityRendererMixin",
+    "LocalPlayerMixin",
+    "MinecraftMixin",
+    "MultiPlayerGameModeMixin",
+    "PanelMixin",
+    "PlayerMixin"
+  ]
+}
