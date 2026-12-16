@@ -20,7 +20,7 @@ public abstract class CameraMixin {
     @Shadow
     protected abstract void setRotation(float yaw, float pitch);
 
-    @Inject(method = "setup", at = @At("TAIL"))
+    @Inject(method = "update", at = @At("TAIL"))
     private void ashy$freecam(CallbackInfo ci) {
         if (!Freecam.active()) return;
         Freecam.advance(Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks());
