@@ -37,6 +37,8 @@ object AntiBot : Module(
         return null
     }
 
+    fun isEnemy(player: Player): Boolean = !player.isSpectator && player.isAlive && !isBot(player) && !isTeammate(player)
+
     @JvmStatic
     fun isTeammate(player: Player): Boolean {
         val self = mc.player ?: return false
