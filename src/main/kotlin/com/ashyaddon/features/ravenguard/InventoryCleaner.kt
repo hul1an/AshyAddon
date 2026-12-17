@@ -1,4 +1,4 @@
-package com.ashyaddon.features.macros
+package com.ashyaddon.features.ravenguard
 
 import com.ashyaddon.Categories
 import com.ashyaddon.utils.HealItems
@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.ContainerInput
 
 object InventoryCleaner : Module(
     name = "Inventory Cleaner",
-    category = Categories.MACROS,
+    category = Categories.RAVENGUARD,
     description = "Drops Ravengard items worth less than a set number of crowns."
 ) {
     private val minValue by NumberSetting("Min Crowns", 5, 0..100, 1, desc = "Bins anything worth less than this.")

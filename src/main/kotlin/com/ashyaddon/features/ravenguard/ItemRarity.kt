@@ -1,4 +1,4 @@
-package com.ashyaddon.features.render
+package com.ashyaddon.features.ravenguard
 
 import com.ashyaddon.Categories
 import com.odtheking.odin.OdinMod
@@ -6,7 +6,6 @@ import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.NumberSetting
 import com.odtheking.odin.events.GuiEvent
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.render.hollowFill
 import com.odtheking.odin.utils.Color
@@ -19,7 +18,7 @@ import net.minecraft.world.item.ItemStack
 /** Ravengard marks rarity with the item's tooltip style. */
 object ItemRarity : Module(
     name = "Item Rarity",
-    category = Category.RENDER,
+    category = Categories.RAVENGUARD,
     description = "Colours each slot by its Ravengard rarity."
 ) {
     private val opacity by NumberSetting("Opacity", 75, 0..100, 5, desc = "How strong the colour on each slot is.", unit = "%")

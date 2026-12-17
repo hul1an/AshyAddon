@@ -1,4 +1,4 @@
-package com.ashyaddon.features.misc
+package com.ashyaddon.features.ravenguard
 
 import com.ashyaddon.Categories
 import com.ashyaddon.utils.Places
@@ -18,7 +18,7 @@ import kotlin.math.sqrt
 
 object Alerts : Module(
     name = "Alerts",
-    category = Categories.MISC,
+    category = Categories.RAVENGUARD,
     description = "Tells you when someone's aiming at you or camping mid."
 ) {
     private val threat by BooleanSetting("Threat", true, desc = "Warns you when someone is aiming at you.")

@@ -1,7 +1,7 @@
-package com.ashyaddon.features.macros
+package com.ashyaddon.features.ravenguard
 
 import com.ashyaddon.Categories
-import com.ashyaddon.features.render.ItemRarity
+import com.ashyaddon.features.ravenguard.ItemRarity
 import com.ashyaddon.utils.InvActions
 import com.ashyaddon.utils.ashyMessage
 import com.mojang.blaze3d.platform.InputConstants
@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack
 /** One pickup-swap at a time: pick up the first out-of-place item, drop it where it belongs, put the displaced one back. */
 object InventorySorter : Module(
     name = "Inventory Sorter",
-    category = Categories.MACROS,
+    category = Categories.RAVENGUARD,
     description = "Sorts your inventory by Ravengard rarity and value."
 ) {
     private val sortKey by KeybindSetting("Sort Key", InputConstants.UNKNOWN, desc = "The key that sorts the inventory you have open.")

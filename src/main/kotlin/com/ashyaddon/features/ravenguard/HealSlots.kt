@@ -1,4 +1,4 @@
-package com.ashyaddon.features.macros
+package com.ashyaddon.features.ravenguard
 
 import com.ashyaddon.Categories
 import com.ashyaddon.utils.HealItems
@@ -16,7 +16,7 @@ import net.minecraft.world.inventory.ContainerInput
 /** Works while any inventory screen is open; it swaps heals into place one at a time. */
 object HealSlots : Module(
     name = "Heal Slots",
-    category = Categories.MACROS,
+    category = Categories.RAVENGUARD,
     description = "Pins your Ravengard heals to the same hotbar slots."
 ) {
     private val firstSlot by NumberSetting("First Hotbar Slot", 7, 1..9, 1, desc = "The first hotbar slot heals are pinned to.")

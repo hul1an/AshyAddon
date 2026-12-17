@@ -1,4 +1,4 @@
-package com.ashyaddon.features.macros
+package com.ashyaddon.features.ravenguard
 
 import com.ashyaddon.Categories
 import com.ashyaddon.utils.HealItems
@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack
 /** Ravengard loot: heals first, then the highest crown value, swapping out your cheapest item when full. */
 object ChestStealer : Module(
     name = "Chest Stealer",
-    category = Categories.MACROS,
+    category = Categories.RAVENGUARD,
     description = "Empties an open Ravengard chest into your inventory."
 ) {
     private val minValue by NumberSetting("Min Crowns", 0, 0..100, 1, desc = "Ignores anything worth less than this.")

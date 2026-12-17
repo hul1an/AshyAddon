@@ -1,4 +1,4 @@
-package com.ashyaddon.features.combat
+package com.ashyaddon.features.ravenguard
 
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack
 /** Ravengard heals: swaps to the first hotbar item whose lore mentions healing and uses it. */
 object AutoBandage : Module(
     name = "Auto Bandage",
-    category = Categories.COMBAT,
+    category = Categories.RAVENGUARD,
     description = "Heals you when you get low."
 ) {
     private val health by NumberSetting("Health", 90, 1..200, 1, desc = "Heals when your health drops to this or below, read off the SkyBlock health bar.")

@@ -1,11 +1,11 @@
-package com.ashyaddon.features.render
+package com.ashyaddon.features.ravenguard
 
+import com.ashyaddon.Categories
 import com.ashyaddon.events.ContainerOverlayEvent
 import com.ashyaddon.utils.ItemTags
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.ColorSetting
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.Color
 import com.odtheking.odin.utils.render.roundedRect
@@ -19,7 +19,7 @@ import kotlin.math.roundToLong
 /** Ravengard gear: reads every "Stat: number" lore line and compares against what you wear or hold. */
 object ItemCompare : Module(
     name = "Item Compare",
-    category = Category.RENDER,
+    category = Categories.RAVENGUARD,
     description = "Hover a Ravengard item to see it against what you've got."
 ) {
     private val showUnchanged by BooleanSetting("Show Unchanged Stats", true, desc = "Lists the stats that are the same as well as the ones that differ.")

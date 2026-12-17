@@ -11,4 +11,5 @@ object Categories {
     val HOUSING = Category.custom("Housing", 1540, 10)
     val RIFT = Category.custom("Rift", 860, 300)
     val SLAYER = Category.custom("Slayer", 1030, 300)
+    val RAVENGUARD = Category.custom("Ravenguard", 1200, 300)
 }

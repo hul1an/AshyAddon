@@ -1,4 +1,4 @@
-package com.ashyaddon.features.macros
+package com.ashyaddon.features.ravenguard
 
 import com.ashyaddon.Categories
 import com.ashyaddon.events.ContainerOverlayEvent
@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack
 
 object CrownValue : Module(
     name = "Crown Value",
-    category = Categories.MACROS,
+    category = Categories.RAVENGUARD,
     description = "What your inventory and the open chest or bag are worth in Ravengard crowns."
 ) {
     private const val CROWN = 0x1F451
