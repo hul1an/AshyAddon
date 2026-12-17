@@ -2,6 +2,8 @@ package com.ashyaddon
 
 import com.ashyaddon.events.AshyEvents
 import com.ashyaddon.features.combat.AimAssist
+import com.ashyaddon.features.combat.AutoClicker
+import com.ashyaddon.features.combat.Backtrack
 import com.ashyaddon.features.combat.AntiFireball
 import com.ashyaddon.features.combat.JumpReset
 import com.ashyaddon.features.combat.WTap
@@ -15,6 +17,10 @@ import com.ashyaddon.features.dungeon.StormBow
 import com.ashyaddon.features.dungeon.TerminalAura
 import com.ashyaddon.features.dungeon.TrueSplits
 import com.ashyaddon.features.dungeon.WitherAimbot
+import com.ashyaddon.features.dungeon.AutoLeap
+import com.ashyaddon.features.dungeon.BloodCamp
+import com.ashyaddon.features.dungeon.DungeonDoors
+import com.ashyaddon.features.dungeon.SecretAura
 import com.ashyaddon.features.housing.AntiKnockback
 import com.ashyaddon.features.housing.CheatDetector
 import com.ashyaddon.features.housing.Fly
@@ -91,6 +97,8 @@ import com.ashyaddon.features.rift.LarvaAura
 import com.ashyaddon.features.rift.OdonataAura
 import com.ashyaddon.features.skyblock.AutoDialogue
 import com.ashyaddon.features.skyblock.CustomSounds
+import com.ashyaddon.features.skyblock.LowballChecker
+import com.ashyaddon.features.skyblock.Lowballer
 import com.ashyaddon.features.slayer.SlayerQol
 import com.ashyaddon.features.variants.AshyArrowAlign
 import com.ashyaddon.features.variants.AshyArrowsDevice
@@ -103,6 +111,7 @@ import com.ashyaddon.utils.HypixelGame
 import com.ashyaddon.utils.ServerClock
 import com.ashyaddon.utils.SilentSwap
 import com.ashyaddon.utils.SlayerTracker
+import com.ashyaddon.utils.SpiritLeap
 import com.odtheking.odin.events.core.EventBus
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.features.ModuleManager
@@ -127,8 +136,8 @@ object AshyAddon : ClientModInitializer {
     )
 
     private val modules: List<Module> = listOf(
-        AimAssist, AntiFireball, AutoBandage, JumpReset, WTap,
-        AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, TerminalAura, WitherAimbot, TrueSplits, AutoP5,
+        AimAssist, AntiFireball, AutoBandage, JumpReset, WTap, AutoClicker, Backtrack,
+        AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, TerminalAura, WitherAimbot, TrueSplits, AutoP5, AutoLeap, BloodCamp, DungeonDoors, SecretAura,
         AntiKnockback, CheatDetector, HClip, VClip, Fly, Speed, Reach,
         AutoChest, AutoExperiment, CommandShortcuts, KeybindShortcuts, SlotLock, AutoHarp, AutoJacobus, AutoSell, ChestStealer, CrownValue, HealSlots, InventoryCleaner, InventorySorter,
         Alerts, AntiBot, AntiNicker, AntiSwap, Privacy, ConfigProfiles, AutoTool, ConfigingBlocks, FastPlace, FunnyChat, GhostBlocksModule, PvpAutoplay, SpeedMine,
@@ -136,14 +145,14 @@ object AshyAddon : ClientModInitializer {
         HideAndSeek, MurderMystery,
         AspectRatio, ChatInGui, CustomCapeModule, FreelookModule, Fullbright, Info, MaskTimers, QolVisuals, ChestEsp, DamageTags, FreecamModule, ItemCompare, ItemRarity, Keybinds, MobEsp, ShowRotations, SpeedMeter, Trajectory,
         AntiShy, AutoGlyph, AutoHack, AutoJoey, AutoScribe, InfestedAura, LarvaAura, OdonataAura,
-        AutoDialogue, CustomSounds,
+        AutoDialogue, CustomSounds, LowballChecker, Lowballer,
         SlayerQol,
         AbilityGuard, RunStats
     )
 
     override fun onInitializeClient() {
         AshyEvents.install()
-        listOf(ServerClock, SilentSwap, HypixelGame, GhostBlocks, SlayerTracker).forEach { EventBus.subscribe(it) }
+        listOf(ServerClock, SilentSwap, HypixelGame, GhostBlocks, SlayerTracker, SpiritLeap).forEach { EventBus.subscribe(it) }
         // Odin's config, so the modules show in Odin's own click GUI; registering reloads it, which restores their settings
         ConfigProfiles.modules = modules + variants.keys
         ModuleManager.registerModules(ModuleManager.odinConfig, *(modules + variants.keys).toTypedArray())
