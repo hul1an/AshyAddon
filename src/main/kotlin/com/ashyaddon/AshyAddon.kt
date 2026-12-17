@@ -106,6 +106,7 @@ import com.ashyaddon.features.variants.AshyCamera
 import com.ashyaddon.features.variants.AshyLeapMenu
 import com.ashyaddon.features.variants.AshySimonSays
 import com.ashyaddon.features.variants.AshyTerminalSolver
+import com.ashyaddon.features.variants.AshyDungeonMap
 import com.ashyaddon.utils.GhostBlocks
 import com.ashyaddon.utils.HypixelGame
 import com.ashyaddon.utils.ServerClock
@@ -120,6 +121,7 @@ import com.odtheking.odin.features.impl.boss.ArrowsDevice
 import com.odtheking.odin.features.impl.boss.SimonSays
 import com.odtheking.odin.features.impl.boss.TerminalSolver
 import com.odtheking.odin.features.impl.dungeon.LeapMenu
+import com.odtheking.odin.features.impl.dungeon.map.DungeonMap
 import com.odtheking.odin.features.impl.render.Camera
 import net.fabricmc.api.ClientModInitializer
 
@@ -132,7 +134,8 @@ object AshyAddon : ClientModInitializer {
         AshySimonSays to SimonSays,
         AshyTerminalSolver to TerminalSolver,
         AshyLeapMenu to LeapMenu,
-        AshyCamera to Camera
+        AshyCamera to Camera,
+        AshyDungeonMap to DungeonMap
     )
 
     private val modules: List<Module> = listOf(

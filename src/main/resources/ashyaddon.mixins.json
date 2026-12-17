@@ -18,6 +18,7 @@
     "ClientboundMoveEntityPacketAccessor",
     "ClientLevelMixin",
     "DeltaTrackerTimerMixin",
+    "DungeonRoomMixin",
     "EntityMixin",
     "EntityRenderDispatcherMixin",
     "EntityRendererMixin",
