@@ -15,23 +15,32 @@ import com.ashyaddon.features.dungeon.TerminalAura
 import com.ashyaddon.features.dungeon.WitherAimbot
 import com.ashyaddon.features.housing.AntiKnockback
 import com.ashyaddon.features.housing.CheatDetector
+import com.ashyaddon.features.housing.Fly
 import com.ashyaddon.features.housing.HClip
+import com.ashyaddon.features.housing.Reach
+import com.ashyaddon.features.housing.Speed
 import com.ashyaddon.features.housing.VClip
 import com.ashyaddon.features.macros.AutoChest
 import com.ashyaddon.features.macros.AutoExperiment
 import com.ashyaddon.features.macros.AutoHarp
 import com.ashyaddon.features.macros.AutoJacobus
 import com.ashyaddon.features.macros.AutoSell
+import com.ashyaddon.features.macros.CommandShortcuts
+import com.ashyaddon.features.macros.KeybindShortcuts
+import com.ashyaddon.features.macros.SlotLock
 import com.ashyaddon.features.misc.AntiBot
 import com.ashyaddon.features.misc.AntiNicker
+import com.ashyaddon.features.misc.AntiSwap
 import com.ashyaddon.features.misc.AutoTool
 import com.ashyaddon.features.misc.ConfigingBlocks
 import com.ashyaddon.features.misc.FastPlace
 import com.ashyaddon.features.misc.FunnyChat
 import com.ashyaddon.features.misc.GhostBlocksModule
+import com.ashyaddon.features.misc.Privacy
 import com.ashyaddon.features.misc.PvpAutoplay
 import com.ashyaddon.features.misc.SpeedMine
 import com.ashyaddon.features.movement.Bunnyhop
+import com.ashyaddon.features.movement.FullStop
 import com.ashyaddon.features.movement.InventoryWalk
 import com.ashyaddon.features.movement.KeepSprint
 import com.ashyaddon.features.movement.MoveFixModule
@@ -42,6 +51,7 @@ import com.ashyaddon.features.movement.Timer
 import com.ashyaddon.features.movement.Velocity
 import com.ashyaddon.features.partygames.HideAndSeek
 import com.ashyaddon.features.partygames.MurderMystery
+import com.ashyaddon.features.ravenguard.AbilityGuard
 import com.ashyaddon.features.ravenguard.Alerts
 import com.ashyaddon.features.ravenguard.AutoBandage
 import com.ashyaddon.features.ravenguard.ChestStealer
@@ -51,11 +61,15 @@ import com.ashyaddon.features.ravenguard.InventoryCleaner
 import com.ashyaddon.features.ravenguard.InventorySorter
 import com.ashyaddon.features.ravenguard.ItemCompare
 import com.ashyaddon.features.ravenguard.ItemRarity
+import com.ashyaddon.features.ravenguard.RunStats
 import com.ashyaddon.features.render.AspectRatio
 import com.ashyaddon.features.render.ChatInGui
 import com.ashyaddon.features.render.ChestEsp
+import com.ashyaddon.features.render.CustomCapeModule
 import com.ashyaddon.features.render.DamageTags
 import com.ashyaddon.features.render.FreecamModule
+import com.ashyaddon.features.render.FreelookModule
+import com.ashyaddon.features.render.Fullbright
 import com.ashyaddon.features.render.Keybinds
 import com.ashyaddon.features.render.MobEsp
 import com.ashyaddon.features.render.ShowRotations
@@ -71,6 +85,7 @@ import com.ashyaddon.features.skyblock.AutoDialogue
 import com.ashyaddon.features.slayer.SlayerQol
 import com.ashyaddon.features.variants.AshyArrowAlign
 import com.ashyaddon.features.variants.AshyArrowsDevice
+import com.ashyaddon.features.variants.AshyCamera
 import com.ashyaddon.features.variants.AshyLeapMenu
 import com.ashyaddon.features.variants.AshySimonSays
 import com.ashyaddon.features.variants.AshyTerminalSolver
@@ -87,6 +102,7 @@ import com.odtheking.odin.features.impl.boss.ArrowsDevice
 import com.odtheking.odin.features.impl.boss.SimonSays
 import com.odtheking.odin.features.impl.boss.TerminalSolver
 import com.odtheking.odin.features.impl.dungeon.LeapMenu
+import com.odtheking.odin.features.impl.render.Camera
 import net.fabricmc.api.ClientModInitializer
 
 object AshyAddon : ClientModInitializer {
@@ -97,21 +113,23 @@ object AshyAddon : ClientModInitializer {
         AshyArrowsDevice to ArrowsDevice,
         AshySimonSays to SimonSays,
         AshyTerminalSolver to TerminalSolver,
-        AshyLeapMenu to LeapMenu
+        AshyLeapMenu to LeapMenu,
+        AshyCamera to Camera
     )
 
     private val modules: List<Module> = listOf(
         AimAssist, AntiFireball, AutoBandage, JumpReset, WTap,
         AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, TerminalAura, WitherAimbot,
-        AntiKnockback, CheatDetector, HClip, VClip,
-        AutoChest, AutoExperiment, AutoHarp, AutoJacobus, AutoSell, ChestStealer, CrownValue, HealSlots, InventoryCleaner, InventorySorter,
-        Alerts, AntiBot, AntiNicker, AutoTool, ConfigingBlocks, FastPlace, FunnyChat, GhostBlocksModule, PvpAutoplay, SpeedMine,
-        Bunnyhop, InventoryWalk, KeepSprint, MoveFixModule, NoPushOutOfBlocks, SafeWalk, Stasis, Timer, Velocity,
+        AntiKnockback, CheatDetector, HClip, VClip, Fly, Speed, Reach,
+        AutoChest, AutoExperiment, CommandShortcuts, KeybindShortcuts, SlotLock, AutoHarp, AutoJacobus, AutoSell, ChestStealer, CrownValue, HealSlots, InventoryCleaner, InventorySorter,
+        Alerts, AntiBot, AntiNicker, AntiSwap, Privacy, AutoTool, ConfigingBlocks, FastPlace, FunnyChat, GhostBlocksModule, PvpAutoplay, SpeedMine,
+        Bunnyhop, FullStop, InventoryWalk, KeepSprint, MoveFixModule, NoPushOutOfBlocks, SafeWalk, Stasis, Timer, Velocity,
         HideAndSeek, MurderMystery,
-        AspectRatio, ChatInGui, ChestEsp, DamageTags, FreecamModule, ItemCompare, ItemRarity, Keybinds, MobEsp, ShowRotations, SpeedMeter, Trajectory,
+        AspectRatio, ChatInGui, CustomCapeModule, FreelookModule, Fullbright, ChestEsp, DamageTags, FreecamModule, ItemCompare, ItemRarity, Keybinds, MobEsp, ShowRotations, SpeedMeter, Trajectory,
         AntiShy, AutoGlyph, AutoHack, AutoJoey, AutoScribe, InfestedAura,
         AutoDialogue,
-        SlayerQol
+        SlayerQol,
+        AbilityGuard, RunStats
     )
 
     override fun onInitializeClient() {

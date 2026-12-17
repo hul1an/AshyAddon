@@ -10,20 +10,23 @@
     "requireAnnotations": true
   },
   "client": [
+    "AbstractClientPlayerMixin",
     "AbstractContainerScreenMixin",
     "BlockStateBaseMixin",
     "CameraMixin",
     "DeltaTrackerTimerMixin",
     "EntityMixin",
-    "ProjectionMixin",
+    "FontMixin",
+    "GuiMixin",
     "KeyboardHandlerMixin",
     "KeyboardInputMixin",
     "LivingEntityMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
-    "GuiMixin",
+    "MouseHandlerMixin",
     "MultiPlayerGameModeMixin",
     "PanelMixin",
-    "PlayerMixin"
+    "PlayerMixin",
+    "ProjectionMixin"
   ]
 }
