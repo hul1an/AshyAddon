@@ -1,5 +1,6 @@
 # AshyAddon
 
+odin addon, specifically for the odin compatible with nebula client but might work w normal odin idek
 man this jit need some moisturiser man what the heck man
 
 all code STOLEN and PASTED from the ashfall leak/dump.
