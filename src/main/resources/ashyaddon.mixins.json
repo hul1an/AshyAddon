@@ -14,9 +14,14 @@
     "AbstractContainerScreenMixin",
     "BlockStateBaseMixin",
     "CameraMixin",
+    "ClientLevelMixin",
     "DeltaTrackerTimerMixin",
     "EntityMixin",
+    "EntityRenderDispatcherMixin",
+    "EntityRendererMixin",
+    "FogRendererMixin",
     "FontMixin",
+    "GameRendererMixin",
     "GuiMixin",
     "KeyboardHandlerMixin",
     "KeyboardInputMixin",
@@ -26,7 +31,9 @@
     "MouseHandlerMixin",
     "MultiPlayerGameModeMixin",
     "PanelMixin",
+    "ParticleEngineMixin",
     "PlayerMixin",
-    "ProjectionMixin"
+    "ProjectionMixin",
+    "ScreenEffectRendererMixin"
   ]
 }

@@ -6,12 +6,14 @@ import com.ashyaddon.features.combat.AntiFireball
 import com.ashyaddon.features.combat.JumpReset
 import com.ashyaddon.features.combat.WTap
 import com.ashyaddon.features.dungeon.AutoClose
+import com.ashyaddon.features.dungeon.AutoP5
 import com.ashyaddon.features.dungeon.BonzoHelper
 import com.ashyaddon.features.dungeon.DeathTickTimer
 import com.ashyaddon.features.dungeon.DungeonEsp
 import com.ashyaddon.features.dungeon.FullBlock
 import com.ashyaddon.features.dungeon.StormBow
 import com.ashyaddon.features.dungeon.TerminalAura
+import com.ashyaddon.features.dungeon.TrueSplits
 import com.ashyaddon.features.dungeon.WitherAimbot
 import com.ashyaddon.features.housing.AntiKnockback
 import com.ashyaddon.features.housing.CheatDetector
@@ -32,6 +34,7 @@ import com.ashyaddon.features.misc.AntiBot
 import com.ashyaddon.features.misc.AntiNicker
 import com.ashyaddon.features.misc.AntiSwap
 import com.ashyaddon.features.misc.AutoTool
+import com.ashyaddon.features.misc.ConfigProfiles
 import com.ashyaddon.features.misc.ConfigingBlocks
 import com.ashyaddon.features.misc.FastPlace
 import com.ashyaddon.features.misc.FunnyChat
@@ -70,8 +73,11 @@ import com.ashyaddon.features.render.DamageTags
 import com.ashyaddon.features.render.FreecamModule
 import com.ashyaddon.features.render.FreelookModule
 import com.ashyaddon.features.render.Fullbright
+import com.ashyaddon.features.render.Info
 import com.ashyaddon.features.render.Keybinds
+import com.ashyaddon.features.render.MaskTimers
 import com.ashyaddon.features.render.MobEsp
+import com.ashyaddon.features.render.QolVisuals
 import com.ashyaddon.features.render.ShowRotations
 import com.ashyaddon.features.render.SpeedMeter
 import com.ashyaddon.features.render.Trajectory
@@ -81,7 +87,10 @@ import com.ashyaddon.features.rift.AutoHack
 import com.ashyaddon.features.rift.AutoJoey
 import com.ashyaddon.features.rift.AutoScribe
 import com.ashyaddon.features.rift.InfestedAura
+import com.ashyaddon.features.rift.LarvaAura
+import com.ashyaddon.features.rift.OdonataAura
 import com.ashyaddon.features.skyblock.AutoDialogue
+import com.ashyaddon.features.skyblock.CustomSounds
 import com.ashyaddon.features.slayer.SlayerQol
 import com.ashyaddon.features.variants.AshyArrowAlign
 import com.ashyaddon.features.variants.AshyArrowsDevice
@@ -119,15 +128,15 @@ object AshyAddon : ClientModInitializer {
 
     private val modules: List<Module> = listOf(
         AimAssist, AntiFireball, AutoBandage, JumpReset, WTap,
-        AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, TerminalAura, WitherAimbot,
+        AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, TerminalAura, WitherAimbot, TrueSplits, AutoP5,
         AntiKnockback, CheatDetector, HClip, VClip, Fly, Speed, Reach,
         AutoChest, AutoExperiment, CommandShortcuts, KeybindShortcuts, SlotLock, AutoHarp, AutoJacobus, AutoSell, ChestStealer, CrownValue, HealSlots, InventoryCleaner, InventorySorter,
-        Alerts, AntiBot, AntiNicker, AntiSwap, Privacy, AutoTool, ConfigingBlocks, FastPlace, FunnyChat, GhostBlocksModule, PvpAutoplay, SpeedMine,
+        Alerts, AntiBot, AntiNicker, AntiSwap, Privacy, ConfigProfiles, AutoTool, ConfigingBlocks, FastPlace, FunnyChat, GhostBlocksModule, PvpAutoplay, SpeedMine,
         Bunnyhop, FullStop, InventoryWalk, KeepSprint, MoveFixModule, NoPushOutOfBlocks, SafeWalk, Stasis, Timer, Velocity,
         HideAndSeek, MurderMystery,
-        AspectRatio, ChatInGui, CustomCapeModule, FreelookModule, Fullbright, ChestEsp, DamageTags, FreecamModule, ItemCompare, ItemRarity, Keybinds, MobEsp, ShowRotations, SpeedMeter, Trajectory,
-        AntiShy, AutoGlyph, AutoHack, AutoJoey, AutoScribe, InfestedAura,
-        AutoDialogue,
+        AspectRatio, ChatInGui, CustomCapeModule, FreelookModule, Fullbright, Info, MaskTimers, QolVisuals, ChestEsp, DamageTags, FreecamModule, ItemCompare, ItemRarity, Keybinds, MobEsp, ShowRotations, SpeedMeter, Trajectory,
+        AntiShy, AutoGlyph, AutoHack, AutoJoey, AutoScribe, InfestedAura, LarvaAura, OdonataAura,
+        AutoDialogue, CustomSounds,
         SlayerQol,
         AbilityGuard, RunStats
     )
@@ -136,6 +145,7 @@ object AshyAddon : ClientModInitializer {
         AshyEvents.install()
         listOf(ServerClock, SilentSwap, HypixelGame, GhostBlocks, SlayerTracker).forEach { EventBus.subscribe(it) }
         // Odin's config, so the modules show in Odin's own click GUI; registering reloads it, which restores their settings
+        ConfigProfiles.modules = modules + variants.keys
         ModuleManager.registerModules(ModuleManager.odinConfig, *(modules + variants.keys).toTypedArray())
     }
 
