@@ -32,7 +32,7 @@ import kotlin.math.sqrt
  * orders it into a line from its left end, then walks the server-side aim along it at a steady speed.
  */
 object AutoGlyph : Module(
-    name = "Auto Glyph",
+    name = "(A) Auto Glyph",
     category = Categories.RIFT,
     description = "While you hold the Warding Diamathame, traces the glyph you are looking at, end to end. Your camera does not move."
 ) {

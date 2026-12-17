@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack
 
 /** Ashfall's bot and team checks were lost with the dump; these are rebuilt from the setting descriptions. */
 object AntiBot : Module(
-    name = "Anti Bot",
+    name = "(A) Anti Bot",
     category = Categories.MISC,
     description = "Makes ESP and auras ignore NPCs and your teammates."
 ) {

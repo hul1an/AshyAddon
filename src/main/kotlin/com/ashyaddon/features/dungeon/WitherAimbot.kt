@@ -18,7 +18,7 @@ import net.minecraft.world.item.component.SwingAnimation
 
 /** Swings only once the server has seen us facing the boss, so every swing lands. */
 object WitherAimbot : Module(
-    name = "Wither Aimbot",
+    name = "(A) Wither Aimbot",
     category = Category.BOSS,
     description = "Aims at the selected floor seven wither bosses."
 ) {

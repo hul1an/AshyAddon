@@ -18,7 +18,7 @@ import kotlin.math.roundToLong
 
 /** Ravengard gear: reads every "Stat: number" lore line and compares against what you wear or hold. */
 object ItemCompare : Module(
-    name = "Item Compare",
+    name = "(A) Item Compare",
     category = Categories.RAVENGUARD,
     description = "Hover a Ravengard item to see it against what you've got."
 ) {

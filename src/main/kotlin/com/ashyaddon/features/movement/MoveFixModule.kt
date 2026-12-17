@@ -15,7 +15,7 @@ import net.minecraft.util.Mth
 import kotlin.math.abs
 
 object MoveFixModule : Module(
-    name = "Move Fix",
+    name = "(A) Move Fix",
     category = Categories.MOVEMENT,
     description = "Walks diagonally for the free 2% of speed."
 ) {

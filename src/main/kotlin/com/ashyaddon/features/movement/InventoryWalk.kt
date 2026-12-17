@@ -27,7 +27,7 @@ import kotlin.math.sin
  * Steer turns you so the latched keys walk where the keys you hold now point.
  */
 object InventoryWalk : Module(
-    name = "Inventory Walk",
+    name = "(A) Inventory Walk",
     category = Categories.MOVEMENT,
     description = "Allows you to move while inside an inventory."
 ) {

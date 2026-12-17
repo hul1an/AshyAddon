@@ -17,7 +17,7 @@ import java.nio.file.attribute.FileTime
 import java.text.Normalizer
 
 object FunnyChat : Module(
-    name = "Funny Chat",
+    name = "(A) Funny Chat",
     category = Categories.MISC,
     description = "Types your chat in fullwidth or leet, like CS2 copypastas."
 ) {

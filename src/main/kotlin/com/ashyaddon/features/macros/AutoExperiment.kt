@@ -20,7 +20,7 @@ import kotlin.math.ceil
  * numbered items shown at the start of each round, Superpairs by remembering every card it has seen.
  */
 object AutoExperiment : Module(
-    name = "Auto Experiment",
+    name = "(A) Auto Experiment",
     category = Categories.MACROS,
     description = "Plays the enchanting experiments for you."
 ) {

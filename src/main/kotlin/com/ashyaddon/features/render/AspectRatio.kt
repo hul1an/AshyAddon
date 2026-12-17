@@ -5,7 +5,7 @@ import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 
 object AspectRatio : Module(
-    name = "Aspect Ratio",
+    name = "(A) Aspect Ratio",
     category = Category.RENDER,
     description = "Stretches the game to another aspect ratio."
 ) {

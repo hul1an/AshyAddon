@@ -24,7 +24,7 @@ import kotlin.math.abs
  * Ashfall's tracker was lost with the dump; this one boxes any stand it has seen move since it appeared.
  */
 object HideAndSeek : Module(
-    name = "Hide and Seek",
+    name = "(A) Hide and Seek",
     category = Categories.MISC,
     description = "Draws a box over the props that are really hiding players."
 ) {

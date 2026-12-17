@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Input
 import kotlin.math.hypot
 
 object JumpReset : Module(
-    name = "Jump Reset",
+    name = "(A) Jump Reset",
     category = Categories.COMBAT,
     description = "Jumps as a hit lands so you get knocked back less."
 ) {

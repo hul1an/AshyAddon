@@ -12,7 +12,7 @@ import com.odtheking.odin.utils.render.text
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
 object Keybinds : Module(
-    name = "Keybinds",
+    name = "(A) Keybinds",
     category = Category.RENDER,
     description = "Your bound module keys, on screen."
 ) {

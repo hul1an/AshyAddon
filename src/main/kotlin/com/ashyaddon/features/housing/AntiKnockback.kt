@@ -9,7 +9,7 @@ import net.minecraft.network.protocol.game.ClientboundExplodePacket
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket
 
 object AntiKnockback : Module(
-    name = "Anti Knockback",
+    name = "(A) Anti Knockback",
     category = Categories.HOUSING,
     description = "Take less knockback."
 ) {

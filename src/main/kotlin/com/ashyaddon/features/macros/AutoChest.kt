@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.IronBarsBlock
 
 /** For chest loot on servers like Sky Wars; SkyBlock menus are kept out by InvActions' exclusions and the button check. */
 object AutoChest : Module(
-    name = "Auto Chest",
+    name = "(A) Auto Chest",
     category = Categories.MACROS,
     description = "Takes the loot out of a chest you open."
 ) {

@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3
  * the knockback you had on release. Teleport items release it, since the server moves you anyway.
  */
 object Stasis : Module(
-    name = "Stasis",
+    name = "(A) Stasis",
     category = Categories.MOVEMENT,
     description = "Freezes you in place and holds previous knockback until released."
 ) {

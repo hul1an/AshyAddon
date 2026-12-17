@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.item.ItemStack
 
 object AutoJacobus : Module(
-    name = "Auto Jacobus",
+    name = "(A) Auto Jacobus",
     category = Categories.MACROS,
     description = "Buys and confirms the next Accessory Bag upgrade when Jacobus's menu opens."
 ) {

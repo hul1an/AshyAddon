@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 object PvpAutoplay : Module(
-    name = "PvP Autoplay",
+    name = "(A) PvP Autoplay",
     category = Categories.MISC,
     description = "Queues the same game again when a game puts you back in the lobby."
 ) {

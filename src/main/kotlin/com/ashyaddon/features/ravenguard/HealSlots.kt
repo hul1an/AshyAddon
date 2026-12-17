@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.ContainerInput
 
 /** Works while any inventory screen is open; it swaps heals into place one at a time. */
 object HealSlots : Module(
-    name = "Heal Slots",
+    name = "(A) Heal Slots",
     category = Categories.RAVENGUARD,
     description = "Pins your Ravengard heals to the same hotbar slots."
 ) {

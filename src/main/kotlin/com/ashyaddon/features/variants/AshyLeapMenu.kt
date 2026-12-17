@@ -17,7 +17,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 
 /** Left click your leap in a P3 section and it opens the menu and leaps to the class you set for that section. */
 object AshyLeapMenu : Module(
-    name = "Ashy Leap Menu",
+    name = "(A) Leap Menu",
     category = Category.DUNGEON,
     description = "Left click your Spirit Leap in each P3 section to leap straight to a chosen class."
 ) {

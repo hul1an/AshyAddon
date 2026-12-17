@@ -16,7 +16,7 @@ import net.minecraft.client.input.KeyEvent
  * while it's open, and it draws over the container.
  */
 object ChatInGui : Module(
-    name = "Chat In GUI",
+    name = "(A) Chat In GUI",
     category = Category.SKYBLOCK,
     description = "Lets you type in chat while a container is open."
 ) {

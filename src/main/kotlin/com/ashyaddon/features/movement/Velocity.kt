@@ -16,7 +16,7 @@ import kotlin.math.sqrt
 
 /** Knockback reduction that only presses keys: picks the movement keys that cancel the push best each tick. */
 object Velocity : Module(
-    name = "Velocity",
+    name = "(A) Velocity",
     category = Categories.MOVEMENT,
     description = "Reduces knockback."
 ) {

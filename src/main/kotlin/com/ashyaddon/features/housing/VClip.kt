@@ -9,7 +9,7 @@ import com.odtheking.odin.features.Module
 
 /** Fires once and switches itself off; bind it to a key. */
 object VClip : Module(
-    name = "VClip",
+    name = "(A) VClip",
     category = Categories.HOUSING,
     description = "Teleport up or down through blocks."
 ) {

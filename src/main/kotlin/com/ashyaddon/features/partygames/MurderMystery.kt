@@ -22,7 +22,7 @@ import java.util.UUID
 
 /** Roles from what each player holds: a bow is the detective, any of Hypixel's knife skins is the murderer. */
 object MurderMystery : Module(
-    name = "Murder Mystery",
+    name = "(A) Murder Mystery",
     category = Categories.MISC,
     description = "Marks who the murderer and detective are."
 ) {

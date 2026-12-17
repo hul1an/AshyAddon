@@ -18,7 +18,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 
 object AutoTool : Module(
-    name = "Auto Tool",
+    name = "(A) Auto Tool",
     category = Categories.MISC,
     description = "Switches to the best tool for the block you're mining."
 ) {

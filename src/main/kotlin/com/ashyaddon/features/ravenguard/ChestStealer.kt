@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack
 
 /** Ravengard loot: heals first, then the highest crown value, swapping out your cheapest item when full. */
 object ChestStealer : Module(
-    name = "Chest Stealer",
+    name = "(A) Chest Stealer",
     category = Categories.RAVENGUARD,
     description = "Empties an open Ravengard chest into your inventory."
 ) {

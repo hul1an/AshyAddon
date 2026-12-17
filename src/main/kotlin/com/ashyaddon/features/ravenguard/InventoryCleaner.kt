@@ -14,7 +14,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.inventory.ContainerInput
 
 object InventoryCleaner : Module(
-    name = "Inventory Cleaner",
+    name = "(A) Inventory Cleaner",
     category = Categories.RAVENGUARD,
     description = "Drops Ravengard items worth less than a set number of crowns."
 ) {

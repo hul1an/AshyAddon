@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Input
 import kotlin.math.sqrt
 
 object Bunnyhop : Module(
-    name = "Bunnyhop",
+    name = "(A) Bunnyhop",
     category = Categories.MOVEMENT,
     description = "Auto sprint-jumps for you."
 ) {

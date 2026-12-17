@@ -16,7 +16,7 @@ import java.util.BitSet
 
 /** Clicks each quartz note once as it reaches the bottom row; a slot is armed again when its note leaves. */
 object AutoHarp : Module(
-    name = "Auto Harp",
+    name = "(A) Auto Harp",
     category = Categories.MACROS,
     description = "Automatically completes Melody's songs."
 ) {

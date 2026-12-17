@@ -33,7 +33,7 @@ import java.util.IdentityHashMap
 
 /** Client-side blocks for planning builds. `/cb select <block>` picks one, `/cb em` toggles edit mode. */
 object ConfigingBlocks : Module(
-    name = "Configing Blocks",
+    name = "(A) Configing Blocks",
     category = Categories.MISC,
     description = "Place client sided blocks down. /cb select <block>, then /cb em for edit mode."
 ) {

@@ -24,7 +24,7 @@ import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.monster.Silverfish
 
 object InfestedAura : Module(
-    name = "Infested Aura",
+    name = "(A) Infested Aura",
     category = Categories.RIFT,
     description = "Holding the Turbomax Vacuum, turns to the nearest vermin round the Infested House and vacuums it, one at a time."
 ) {

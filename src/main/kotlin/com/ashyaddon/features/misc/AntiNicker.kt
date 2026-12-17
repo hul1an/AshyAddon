@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
  * nick's own uuid, who else wears the same rare skin, and who last bought the SkyBlock items they carry.
  */
 object AntiNicker : Module(
-    name = "Anti Nicker",
+    name = "(A) Anti Nicker",
     category = Categories.MISC,
     description = "Says in chat who in your lobby is nicked, and who they probably are."
 ) {

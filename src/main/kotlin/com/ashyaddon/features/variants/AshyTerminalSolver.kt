@@ -17,7 +17,7 @@ import kotlin.random.Random
 
 /** Clicks the solution Odin's Terminal Solver works out, either in bursts or one click at a time. */
 object AshyTerminalSolver : Module(
-    name = "Ashy Terminal Solver",
+    name = "(A) Terminal Solver",
     category = Category.BOSS,
     description = "Solves P3 terminals for you, using Odin's terminal solutions."
 ) {

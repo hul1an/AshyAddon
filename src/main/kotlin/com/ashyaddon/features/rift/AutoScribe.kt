@@ -31,7 +31,7 @@ import kotlin.math.hypot
  * Picks coal near your Scribe, preferring blocks ahead of where you walk, and eases the server-side aim onto each.
  */
 object AutoScribe : Module(
-    name = "Auto Scribe",
+    name = "(A) Auto Scribe",
     category = Categories.RIFT,
     description = "Turns your server-side view to each coal block a Scribe makes so they become gold. Your camera does not move."
 ) {

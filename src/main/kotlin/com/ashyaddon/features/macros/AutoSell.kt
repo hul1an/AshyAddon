@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.ContainerInput
 
 /** Only clicks items whose lore offers "Click to sell", so it can't act outside a sell menu. */
 object AutoSell : Module(
-    name = "Auto Sell",
+    name = "(A) Auto Sell",
     category = Categories.MACROS,
     description = "Sells useless dungeon items when you open the sell menu."
 ) {

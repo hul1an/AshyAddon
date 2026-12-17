@@ -20,7 +20,7 @@ import kotlin.math.sin
 
 /** Watches every nearby entity's health; each change floats up from where it happened. */
 object DamageTags : Module(
-    name = "Damage Tags",
+    name = "(A) Damage Tags",
     category = Category.RENDER,
     description = "Floats the damage numbers of every hit you see."
 ) {

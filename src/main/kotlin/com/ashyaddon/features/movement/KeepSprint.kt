@@ -9,7 +9,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 
 object KeepSprint : Module(
-    name = "Keep Sprint",
+    name = "(A) Keep Sprint",
     category = Categories.MOVEMENT,
     description = "Keeps your momentum and sprint after hitting an entity."
 ) {

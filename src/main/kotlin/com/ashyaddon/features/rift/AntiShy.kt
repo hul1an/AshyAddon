@@ -14,7 +14,7 @@ import net.minecraft.world.entity.Entity
 import kotlin.math.roundToInt
 
 object AntiShy : Module(
-    name = "Anti Shy",
+    name = "(A) Anti Shy",
     category = Categories.RIFT,
     description = "Turns you away from a Shy while it is hiding its face, then turns you back."
 ) {

@@ -25,7 +25,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
 object AutoHack : Module(
-    name = "Auto Hack",
+    name = "(A) Auto Hack",
     category = Categories.RIFT,
     description = "Solves the Rift terminal hacking menu, then sets the terminal to the colour Unhinged Kloon's rainbow needs. With the visor on, boxes each terminal and marks the done ones."
 ) {

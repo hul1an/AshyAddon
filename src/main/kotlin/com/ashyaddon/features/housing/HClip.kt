@@ -9,7 +9,7 @@ import com.odtheking.odin.features.Module
 
 /** Fires once and switches itself off; bind it to a key. */
 object HClip : Module(
-    name = "HClip",
+    name = "(A) HClip",
     category = Categories.HOUSING,
     description = "Teleport forwards through walls."
 ) {

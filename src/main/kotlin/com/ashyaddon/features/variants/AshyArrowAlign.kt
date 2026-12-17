@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3
 
 /** Turns the P3 arrow device's frames to the matching known solution, in reach, several clicks at once. */
 object AshyArrowAlign : Module(
-    name = "Ashy Arrow Align",
+    name = "(A) Arrow Align",
     category = Category.BOSS,
     description = "Solves the P3 arrow device for you."
 ) {

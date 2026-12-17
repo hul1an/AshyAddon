@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack
 
 /** Ravengard heals: swaps to the first hotbar item whose lore mentions healing and uses it. */
 object AutoBandage : Module(
-    name = "Auto Bandage",
+    name = "(A) Auto Bandage",
     category = Categories.RAVENGUARD,
     description = "Heals you when you get low."
 ) {

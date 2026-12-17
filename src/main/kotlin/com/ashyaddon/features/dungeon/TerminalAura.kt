@@ -33,7 +33,7 @@ import kotlin.math.acos
 import kotlin.math.min
 
 object TerminalAura : Module(
-    name = "Terminal Aura",
+    name = "(A) Terminal Aura",
     category = Category.BOSS,
     description = "Opens P3 terminals around you, or the one your crosshair is on."
 ) {

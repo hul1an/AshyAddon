@@ -91,7 +91,7 @@ import net.fabricmc.api.ClientModInitializer
 
 object AshyAddon : ClientModInitializer {
 
-    /** Ashy variant -> the Odin module it copies; the click GUI lists it straight under that module. */
+    /** Our variant -> the Odin module it copies; the click GUI lists it straight under that module. */
     private val variants: Map<Module, Module> = mapOf(
         AshyArrowAlign to ArrowAlign,
         AshyArrowsDevice to ArrowsDevice,

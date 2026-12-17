@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec2
 import kotlin.math.floor
 
 object FreecamModule : Module(
-    name = "Freecam",
+    name = "(A) Freecam",
     category = Category.RENDER,
     description = "Detaches the camera from the player client side so you can fly it through walls."
 ) {

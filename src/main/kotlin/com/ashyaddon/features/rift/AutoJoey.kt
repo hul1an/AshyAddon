@@ -21,7 +21,7 @@ import net.minecraft.world.phys.AABB
 
 /** Hitting Joey's plate with a hot dog in hand hands it over; this cycles through every hot dog you carry. */
 object AutoJoey : Module(
-    name = "Auto Joey",
+    name = "(A) Auto Joey",
     category = Categories.RIFT,
     description = "In the Hot Dog Contest, next to Joey's plate, moves your hot dogs into the hotbar and hands them over one after another."
 ) {

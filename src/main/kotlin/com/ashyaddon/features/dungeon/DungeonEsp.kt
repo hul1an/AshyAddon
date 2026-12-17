@@ -16,7 +16,7 @@ import net.minecraft.world.entity.ambient.Bat
 import net.minecraft.world.entity.boss.wither.WitherBoss
 
 object DungeonEsp : Module(
-    name = "Dungeon ESP",
+    name = "(A) Dungeon ESP",
     category = Category.DUNGEON,
     description = "Boxes bats and the active wither boss in dungeons."
 ) {

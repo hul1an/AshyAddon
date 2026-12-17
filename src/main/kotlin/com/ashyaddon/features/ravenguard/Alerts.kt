@@ -17,7 +17,7 @@ import kotlin.math.cos
 import kotlin.math.sqrt
 
 object Alerts : Module(
-    name = "Alerts",
+    name = "(A) Alerts",
     category = Categories.RAVENGUARD,
     description = "Tells you when someone's aiming at you or camping mid."
 ) {

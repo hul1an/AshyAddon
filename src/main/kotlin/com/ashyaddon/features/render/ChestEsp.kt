@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.properties.ChestType
 import net.minecraft.world.phys.AABB
 
 object ChestEsp : Module(
-    name = "Chest ESP",
+    name = "(A) Chest ESP",
     category = Category.RENDER,
     description = "Shows chests through walls."
 ) {

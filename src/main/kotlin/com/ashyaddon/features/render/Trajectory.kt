@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3
  * start off to the side and ignore the shooter's motion, and pearls apply gravity after drag.
  */
 object Trajectory : Module(
-    name = "Trajectory",
+    name = "(A) Trajectory",
     category = Category.RENDER,
     description = "Shows where arrows and ender pearls will land."
 ) {

@@ -17,7 +17,7 @@ import net.minecraft.core.Direction
 import net.minecraft.world.InteractionResult
 
 object GhostBlocksModule : Module(
-    name = "Ghost Blocks",
+    name = "(A) Ghost Blocks",
     category = Categories.MISC,
     description = "Hides the blocks you look at so you can see through them, like the 1.8.9 feature."
 ) {

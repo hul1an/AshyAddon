@@ -41,7 +41,7 @@ import kotlin.math.sqrt
  * and right clicks once the server has seen us facing it.
  */
 object AshySimonSays : Module(
-    name = "Ashy Simon Says",
+    name = "(A) Simon Says",
     category = Category.BOSS,
     description = "Does the P3 Simon Says device for you while you stand on it."
 ) {

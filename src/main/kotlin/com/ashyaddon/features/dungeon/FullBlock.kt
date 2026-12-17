@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos
 
 /** Read by the lever and button shape hooks in BlockStateBaseMixin. */
 object FullBlock : Module(
-    name = "Full Block",
+    name = "(A) Full Block",
     category = Category.DUNGEON,
     description = "Gives levers and buttons a full block hitbox."
 ) {

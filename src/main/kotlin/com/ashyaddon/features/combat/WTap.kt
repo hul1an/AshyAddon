@@ -9,7 +9,7 @@ import net.minecraft.world.phys.EntityHitResult
 
 /** Ashfall timed this off its aura's next hit; here it follows your own attack on an entity. */
 object WTap : Module(
-    name = "W-Tap",
+    name = "(A) W-Tap",
     category = Categories.COMBAT,
     description = "Drops sprint for a tick before each hit, for full knockback."
 ) {

@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack
 
 /** Ravengard marks rarity with the item's tooltip style. */
 object ItemRarity : Module(
-    name = "Item Rarity",
+    name = "(A) Item Rarity",
     category = Categories.RAVENGUARD,
     description = "Colours each slot by its Ravengard rarity."
 ) {

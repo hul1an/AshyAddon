@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket
 
 object AutoClose : Module(
-    name = "Auto Close",
+    name = "(A) Auto Close",
     category = Category.DUNGEON,
     description = "Closes dungeon chests before their menu opens."
 ) {

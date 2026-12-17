@@ -14,7 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import kotlin.math.sqrt
 
 object SpeedMeter : Module(
-    name = "Speed Meter",
+    name = "(A) Speed Meter",
     category = Category.RENDER,
     description = "Live display of blocks per second."
 ) {

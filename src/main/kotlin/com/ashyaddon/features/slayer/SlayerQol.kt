@@ -14,7 +14,7 @@ import com.odtheking.odin.features.Module
 import net.minecraft.network.protocol.game.ServerboundAttackPacket
 
 object SlayerQol : Module(
-    name = "Slayer QoL",
+    name = "(A) Slayer QoL",
     category = Categories.SLAYER,
     description = "Deploys your orb, swaps blaze daggers, casts Soulcry and plays the Voidgloom hit phase."
 ) {

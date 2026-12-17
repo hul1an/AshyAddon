@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3
  * (forward from the pad, back along the lane, crouch at the edge) and lets the arrow go on time.
  */
 object StormBow : Module(
-    name = "Storm Bow",
+    name = "(A) Storm Bow",
     category = Category.BOSS,
     description = "Times your M7 Storm bow shot, and can walk you there and release it."
 ) {

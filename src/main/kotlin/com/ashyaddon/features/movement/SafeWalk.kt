@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.phys.Vec2
 
 object SafeWalk : Module(
-    name = "Safe Walk",
+    name = "(A) Safe Walk",
     category = Categories.MOVEMENT,
     description = "Crouches for you at an edge so you can't walk off."
 ) {

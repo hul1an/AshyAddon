@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack
 
 /** One pickup-swap at a time: pick up the first out-of-place item, drop it where it belongs, put the displaced one back. */
 object InventorySorter : Module(
-    name = "Inventory Sorter",
+    name = "(A) Inventory Sorter",
     category = Categories.RAVENGUARD,
     description = "Sorts your inventory by Ravengard rarity and value."
 ) {

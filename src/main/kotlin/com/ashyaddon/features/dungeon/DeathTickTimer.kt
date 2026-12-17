@@ -12,7 +12,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTimePacket
 
 /** Dead teammates revive on a 40 tick cycle that lines up with the server's game time. */
 object DeathTickTimer : Module(
-    name = "Death Tick Timer",
+    name = "(A) Death Tick Timer",
     category = Category.DUNGEON,
     description = "Counts down to the next death tick while clearing a dungeon."
 ) {

@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
  * should take, then spends the bank running fast; the server sees the average stay near 20 TPS.
  */
 object Timer : Module(
-    name = "Timer",
+    name = "(A) Timer",
     category = Categories.MOVEMENT,
     description = "Speeds up or slows down your game (can be used on the P3 ring)."
 ) {

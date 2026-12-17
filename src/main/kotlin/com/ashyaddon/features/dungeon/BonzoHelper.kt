@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
 
 /** Freezes you after a Bonzo's Staff shot until its knockback lands, so the launch always goes the same way. */
 object BonzoHelper : Module(
-    name = "Bonzo Helper",
+    name = "(A) Bonzo Helper",
     category = Category.DUNGEON,
     description = "Freezes you after using the Bonzo's Staff so the launch is consistent."
 ) {

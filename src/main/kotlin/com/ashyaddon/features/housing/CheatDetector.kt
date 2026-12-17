@@ -22,7 +22,7 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 object CheatDetector : Module(
-    name = "Cheat Detector",
+    name = "(A) Cheat Detector",
     category = Categories.HOUSING,
     description = "Client sided anti-cheat that alerts you when someone might be cheating."
 ) {

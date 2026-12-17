@@ -27,7 +27,7 @@ import net.minecraft.world.phys.EntityHitResult
 
 /** Boxes mobs from a list of entity ids or name words, and slayer bosses found by [SlayerBoss]. */
 object MobEsp : Module(
-    name = "Mob ESP",
+    name = "(A) Mob ESP",
     category = Category.RENDER,
     description = "Boxes mobs you pick and your slayer boss."
 ) {

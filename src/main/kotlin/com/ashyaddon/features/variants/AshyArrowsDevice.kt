@@ -28,7 +28,7 @@ import kotlin.math.sqrt
  * so it aims between the lit target and the neighbour still worth hitting, and fires the moment one lights.
  */
 object AshyArrowsDevice : Module(
-    name = "Ashy Arrows Device",
+    name = "(A) Arrows Device",
     category = Category.BOSS,
     description = "Shoots the arrows device targets for you while you stand on the plate."
 ) {

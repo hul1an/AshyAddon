@@ -10,7 +10,7 @@ import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.BlockItem
 
 object FastPlace : Module(
-    name = "Fast Place",
+    name = "(A) Fast Place",
     category = Categories.MISC,
     description = "Hold right click and blocks go down as fast as you set, not five a second."
 ) {

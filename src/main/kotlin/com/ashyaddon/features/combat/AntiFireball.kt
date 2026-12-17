@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3
 
 /** Aims silently one tick, then hits the fireball on the next once the server has that rotation. */
 object AntiFireball : Module(
-    name = "Anti Fireball",
+    name = "(A) Anti Fireball",
     category = Categories.COMBAT,
     description = "Hits incoming fireballs back the way they came."
 ) {

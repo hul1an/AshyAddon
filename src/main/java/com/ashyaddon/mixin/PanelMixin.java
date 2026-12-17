@@ -12,7 +12,7 @@ import java.util.List;
 @Mixin(value = Panel.class, remap = false)
 public abstract class PanelMixin {
 
-    // Odin sorts a panel by name width; Ashy variants go straight under the module they copy
+    // Odin sorts a panel by name width; our variants go straight under the module they copy
     @ModifyExpressionValue(method = "Content", at = @At(value = "INVOKE", target = "Lkotlin/collections/CollectionsKt;sortedWith(Ljava/lang/Iterable;Ljava/util/Comparator;)Ljava/util/List;"))
     private List<Module> ashy$placeVariants(List<Module> sorted) {
         return AshyAddon.placeVariants(sorted);

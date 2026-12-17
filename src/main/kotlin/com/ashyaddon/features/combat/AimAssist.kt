@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3
 import kotlin.math.roundToInt
 
 object AimAssist : Module(
-    name = "Aim Assist",
+    name = "(A) Aim Assist",
     category = Categories.COMBAT,
     description = "Pulls your aim towards the nearest enemy."
 ) {

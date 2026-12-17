@@ -7,7 +7,7 @@ import com.odtheking.odin.utils.skyblock.LocationUtils
 
 /** Off on SkyBlock, which has its own mining speed and punishes early breaks. */
 object SpeedMine : Module(
-    name = "Speed Mine",
+    name = "(A) Speed Mine",
     category = Categories.MISC,
     description = "Breaks blocks before they are fully mined."
 ) {

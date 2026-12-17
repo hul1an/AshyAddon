@@ -14,7 +14,7 @@ import net.minecraft.util.StringDecomposer
 
 /** NPC prompts put each answer on its own click event; picks the known right answer, else the green one. */
 object AutoDialogue : Module(
-    name = "Auto Dialogue",
+    name = "(A) Auto Dialogue",
     category = Category.SKYBLOCK,
     description = "Clicks the right dialogue option in chat for you."
 ) {
