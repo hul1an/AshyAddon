@@ -83,6 +83,8 @@ abstract class RiftAura(private val itemId: String) {
 
     fun release() = locked.clear()
 
+    fun locked(): List<Entity> = locked
+
     fun standDown() {
         if (aiming) {
             SilentAim.release(this)
