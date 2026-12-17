@@ -1,6 +1,7 @@
 package com.ashyaddon.mixin;
 
 import com.ashyaddon.utils.Freecam;
+import com.ashyaddon.utils.Freelook;
 import com.ashyaddon.utils.SilentAim;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.Minecraft;
@@ -19,11 +20,15 @@ public abstract class EntityMixin {
         return (Object) this == Minecraft.getInstance().player ? SilentAim.moveYaw(yaw) : yaw;
     }
 
-    // mouse look steers the free camera instead of the player
+    // mouse look steers the free camera or freelook instead of the player
     @Inject(method = "turn", at = @At("HEAD"), cancellable = true)
     private void ashy$freecamTurn(double yaw, double pitch, CallbackInfo ci) {
-        if (Freecam.active() && (Object) this == Minecraft.getInstance().player) {
+        if ((Object) this != Minecraft.getInstance().player) return;
+        if (Freecam.active()) {
             Freecam.turn((float) yaw * 0.15F, (float) pitch * 0.15F);
+            ci.cancel();
+        } else if (Freelook.active()) {
+            Freelook.turn((float) yaw * 0.15F, (float) pitch * 0.15F);
             ci.cancel();
         }
     }
