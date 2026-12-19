@@ -16,8 +16,6 @@ import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.skyblock.Island
 import com.odtheking.odin.utils.skyblock.LocationUtils
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket
 import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket
 
@@ -29,7 +27,6 @@ object VampireMacro : Module(
 ) {
     private val cps by NumberSetting("CPS", 9.0, 4.0..11.5, 0.5, desc = "Clicks a second on the boss, its Clotgoyles and the Killer Spring.")
     private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim is pulled onto the target.", unit = "%")
-    private val impelPause by NumberSetting("Impel Pause", 1.5, 0.5..3.0, 0.1, desc = "How long to let go after an Impel order, so Nebula can do it.", unit = "s")
     private val slamLock by NumberSetting("Leave Skulls After", 2.2, 1.0..4.0, 0.1, desc = "How long to stand on the skulls once the boss is in the air. Too short and he follows you off them.", unit = "s")
 
     private enum class State(val says: String) {
@@ -41,7 +38,7 @@ object VampireMacro : Module(
 
     private const val NEBULA = "n macro Vampiric Melon Macro"
 
-    private val fight = VampireFight({ cps }, { aimSpeed }, { impelPause }, { slamLock })
+    private val fight = VampireFight({ cps }, { aimSpeed }, { slamLock })
     private val call = MaddoxCall()
     private var state = State.STARTING
     private var since = 0L
@@ -73,13 +70,6 @@ object VampireMacro : Module(
                 line.startsWith("SLAYER QUEST FAILED!") -> stop("the quest failed")
                 state == State.FIGHTING && (line.startsWith("NICE! SLAYER BOSS SLAIN!") || line.startsWith("SLAYER QUEST COMPLETE!")) -> go(State.CALLING)
                 state == State.CALLING -> call.onChat(component)
-            }
-        }
-        on<PacketEvent.Receive> {
-            if (state != State.FIGHTING) return@on
-            when (val packet = packet) {
-                is ClientboundSetTitleTextPacket -> fight.sawTitle(packet.text().string)
-                is ClientboundSetSubtitleTextPacket -> fight.sawTitle(packet.text().string)
             }
         }
         on<PacketEvent.Send> {

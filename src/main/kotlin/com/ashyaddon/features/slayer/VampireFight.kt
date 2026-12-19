@@ -5,6 +5,7 @@ import com.ashyaddon.utils.NickLookups
 import com.ashyaddon.utils.RotationUtils
 import com.ashyaddon.utils.SlayerBoss
 import com.odtheking.odin.OdinMod.mc
+import com.odtheking.odin.utils.noControlCodes
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.player.ClientInput
 import net.minecraft.client.player.LocalPlayer
@@ -28,11 +29,8 @@ import kotlin.random.Random
 internal class VampireFight(
     private val cps: () -> Double,
     private val aimSpeed: () -> Double,
-    private val impelPause: () -> Double,
     private val slamLock: () -> Double
 ) {
-    private enum class Order { UP, DOWN, JUMP, SNEAK }
-
     private val carry = FloatArray(2)
     private var walkYaw: Float? = null
     private var sprint = false
@@ -42,17 +40,10 @@ internal class VampireFight(
     private var escape: Vec3? = null
     private var otherAim = false
 
-    // titles arrive on the network thread
-    @Volatile private var pausedUntil = 0L
-    private var lastOrder: Order? = null
-    private var lastOrderAt = 0L
-
     fun reset() {
         letGo()
         airTicks = 0
         escape = null
-        pausedUntil = 0L
-        lastOrder = null
     }
 
     fun letGo() {
@@ -60,18 +51,8 @@ internal class VampireFight(
         carry.fill(0f)
     }
 
-    fun sawTitle(text: String) {
-        val order = orderIn(text.uppercase()) ?: return
-        val now = System.currentTimeMillis()
-        // the same title is sent again while its order still stands
-        if (order == lastOrder && now - lastOrderAt < ORDER_REPEAT_MS) return
-        lastOrder = order
-        lastOrderAt = now
-        pausedUntil = now + (impelPause() * 1000).toLong()
-    }
-
     fun tick(self: LocalPlayer, sighting: SlayerBoss.Sighting?) {
-        if (sighting == null || otherAim || inMania(sighting) || System.currentTimeMillis() < pausedUntil) return letGo()
+        if (sighting == null || otherAim || inMania(sighting) || impelled()) return letGo()
         val boss = sighting.body()
         val near = self.level().getEntities(self, boss.boundingBox.inflate(FIGHT_RANGE)) { ours(it, boss) }
         val springs = near.filter { isSpring(it) }
@@ -177,18 +158,17 @@ internal class VampireFight(
 
     private fun flat(a: Vec3, b: Vec3) = hypot(a.x - b.x, a.z - b.z)
 
-    private fun orderIn(text: String) = when {
-        "CLICK UP" in text -> Order.UP
-        "CLICK DOWN" in text -> Order.DOWN
-        JUMP.containsMatchIn(text) -> Order.JUMP
-        SNEAK.containsMatchIn(text) -> Order.SNEAK
-        else -> null
+    /** An Impel order is on screen; it goes as soon as it's done or failed. */
+    private fun impelled(): Boolean {
+        val hud = mc.gui.hud
+        val title = hud.title ?: return false
+        if (hud.titleTime <= hud.titleFadeOutTime) return false
+        return ORDER.containsMatchIn("${title.string} ${hud.subtitle?.string.orEmpty()}".noControlCodes)
     }
 
     private companion object {
         // skull texture of the Killer Spring's candles
         const val SPRING_SKIN = "77f7a7bc8ac86f23ca7bf98afeb76960227e1832fe209a3026f6ceb8bde74f54"
-        const val ORDER_REPEAT_MS = 2500L
         const val FIGHT_RANGE = 24.0
         const val SLAM_HEIGHT = 3.0
         const val PILE_RADIUS = 4.0
@@ -196,7 +176,6 @@ internal class VampireFight(
         const val STAND_OFF = 2.2
         const val SPRINT_FROM = 3.0
         const val MAX_TURN = 30f
-        val JUMP = Regex("\\bJUMP\\b")
-        val SNEAK = Regex("\\bSNEAK\\b")
+        val ORDER = Regex("\\b(CLICK UP|CLICK DOWN|JUMP|SNEAK)\\b", RegexOption.IGNORE_CASE)
     }
 }
