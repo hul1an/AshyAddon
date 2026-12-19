@@ -9,6 +9,7 @@ import net.minecraft.world.phys.Vec3
 internal class AreaPicker {
     private val crowdedSince = HashMap<String, Long>()
     private val busyAt = HashMap<String, Long>()
+    private val emptyAt = HashMap<String, Long>()
     private val failed = HashSet<String>()
     var current: String? = null
         private set
@@ -16,6 +17,7 @@ internal class AreaPicker {
     /** For the next quest: every area gets another chance. */
     fun reset() {
         failed.clear()
+        emptyAt.clear()
         current = null
     }
 
@@ -23,6 +25,7 @@ internal class AreaPicker {
     fun newLobby() {
         crowdedSince.clear()
         busyAt.clear()
+        emptyAt.clear()
         current = null
     }
 
@@ -31,6 +34,13 @@ internal class AreaPicker {
         failed += name
         current = null
     }
+
+    /** No vampires came, so the others get a go first. */
+    fun rest(name: String) {
+        emptyAt[name] = System.currentTimeMillis()
+    }
+
+    fun resting(name: String) = System.currentTimeMillis() - (emptyAt[name] ?: 0L) <= REST_MS
 
     fun any(areas: Map<String, Vec3>) = areas.keys.any { it !in failed }
 
@@ -46,7 +56,10 @@ internal class AreaPicker {
         }
         val open = areas.filterKeys { it !in failed }
         val free = open.filterKeys { now - (busyAt[it] ?: 0L) > RECHECK_MS }
-        if (current !in free) current = free.minByOrNull { self.position().distanceToSqr(it.value) }?.key
+        val awake = free.filterKeys { !resting(it) }
+        // with every one of them resting, it's back to the one that has for longest
+        if (current !in awake) current = awake.minByOrNull { self.position().distanceToSqr(it.value) }?.key
+            ?: free.keys.minByOrNull { emptyAt[it] ?: 0L }
             ?: current?.takeIf { it in open } ?: open.minByOrNull { self.position().distanceToSqr(it.value) }?.key
         return current
     }
@@ -60,5 +73,6 @@ internal class AreaPicker {
         // someone just walking through doesn't count
         const val PASSING_MS = 2000L
         const val RECHECK_MS = 60_000L
+        const val REST_MS = 180_000L
     }
 }

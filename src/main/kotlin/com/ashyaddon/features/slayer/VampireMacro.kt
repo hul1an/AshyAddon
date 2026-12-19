@@ -55,7 +55,7 @@ object VampireMacro : Module(
     private val autoMania by BooleanSetting("Auto Mania", true, desc = "Gets onto the safe ring where Twinclaws can't knock you off it, sidesteps them on the outer rings and lines them up with Blood Ichors. Turn off Nebula's.")
     private val autoImpel by BooleanSetting("Auto Impel", true, desc = "Does Impel's orders, and times jumps and sneaks around Twinclaws. Turn off Nebula's.")
     private val minRift by NumberSetting("Minimum Rift Time", 0.0, 0.0..30.0, 1.0, desc = "With less Rift time than this left at 2 kills to go, it swaps lobbies before spawning the boss. Coming back takes another Dimensional Infusion. 0 never swaps.", unit = "m")
-    private val area by ChoiceSetting("Fight Area", FREE, "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. $FREE takes the nearest one without other players or their bosses in it.") { listOf(FREE, NEBULA_SPOT) + spots.keys }
+    private val area by ChoiceSetting("Fight Area", FREE, "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. $FREE takes the nearest one without other players or their bosses in it, and tries another if no vampires show up for 30 seconds.") { listOf(FREE, NEBULA_SPOT) + spots.keys }
     private var areaName by StringSetting("Area Name", "", 24, desc = "What to call the area you're adding.", placeholder = "Basement")
     private val addArea by ActionSetting("Add Area Here", desc = "Saves where you're standing under the name above. The same name again moves it.") { addSpot() }
     private val removeArea by ActionSetting("Remove Picked Area", desc = "Deletes the area picked in Fight Area.") { removeSpot() }
@@ -96,6 +96,7 @@ object VampireMacro : Module(
     private var resendAt = 0L
     private var areaReached = false
     private var walkingSince = 0L
+    private var waitingSince = 0L
     private var swapped = false
     private var leftRift = false
     private var leaveTries = 0
@@ -150,13 +151,28 @@ object VampireMacro : Module(
                     if (picked != before) {
                         areaReached = false
                         walkingSince = System.currentTimeMillis()
-                        if (picked != null) ashyMessage(if (before == null) "Going to $picked." else "Someone's at $before, going to $picked.")
+                        if (picked != null) ashyMessage(when {
+                            before == null -> "Going to $picked."
+                            picker.resting(before) -> "No vampires at $before, going to $picked."
+                            else -> "Someone's at $before, going to $picked."
+                        })
                     }
                     if (picked == null) {
                         ashyMessage("Couldn't get to a fight area, so Nebula will spawn this one.")
                         go(State.FARMING)
                     } else if (!areaReached && System.currentTimeMillis() - walkingSince > WALK_MS) picker.fail(picked)
-                    else if (fight.hunt(self, areas.getValue(picked))) areaReached = true
+                    else {
+                        val there = fight.hunt(self, areas.getValue(picked))
+                        val now = System.currentTimeMillis()
+                        if (there && !areaReached) {
+                            areaReached = true
+                            waitingSince = now
+                        }
+                        if (areaReached && now - maxOf(waitingSince, fight.lastPrey) > EMPTY_MS) {
+                            picker.rest(picked)
+                            waitingSince = now
+                        }
+                    }
                 }
                 else -> fightTick(self, boss)
             }
@@ -413,6 +429,7 @@ object VampireMacro : Module(
     private const val RESEND_MS = 700L
     private const val REPLY_MS = 1000L
     private const val WALK_MS = 120_000L
+    private const val EMPTY_MS = 30_000L
     private const val NEBULA_OFF_MS = 1000L
     private const val LEAVE_MS = 8000L
     private const val LEAVE_TRIES = 3

@@ -35,6 +35,10 @@ internal class VampireFight(
     private var nextClick = 0L
     private var nextUse = 0L
     private var lastHit = 0L
+
+    /** When [hunt] last had a vampire to go for. */
+    var lastPrey = 0L
+        private set
     private var otherAim = false
 
     private val watch = BossWatch(phaseSkip)
@@ -182,6 +186,7 @@ internal class VampireFight(
         if (there && vampires.isNotEmpty()) {
             val before = held
             val now = System.currentTimeMillis()
+            lastPrey = now
             engage(self, vampires, false, patient = false)
             if (held !== before || lastHit >= now) triedSince = now
             else if (now - triedSince > GIVE_UP_MS) held?.let { unreachable.add(it.id) }
