@@ -65,8 +65,10 @@ object AntiFireball : Module(
     private fun aimAt(player: LocalPlayer, fireball: Entity): Boolean {
         val eye = player.eyePosition
         val box = fireball.boundingBox.move(fireball.deltaMovement)
-        val look = RotationUtils.look(eye, RotationUtils.aimPoint(eye, box, bound(fireball, player)))
-        return SilentAim.set(RotationUtils.continuous(player, look[0]), look[1], this)
+        val centre = box.center
+        val aim = if (eye.distanceTo(centre) <= bound(fireball, player)) centre else RotationUtils.closestPoint(box, eye)
+        val look = RotationUtils.look(eye, aim)
+        return SilentAim.set(RotationUtils.continuous(player, look[0]), look[1], this, true)
     }
 
     private fun pick(player: LocalPlayer): Entity? {

@@ -156,7 +156,7 @@ object AshyAddon : ClientModInitializer {
 
     override fun onInitializeClient() {
         AshyEvents.install()
-        listOf(ServerClock, ClickGuard, SilentSwap, HypixelGame, GhostBlocks, SlayerTracker, SpiritLeap).forEach { EventBus.subscribe(it) }
+        listOf(ServerClock, SilentSwap, ClickGuard, HypixelGame, GhostBlocks, SlayerTracker, SpiritLeap).forEach { EventBus.subscribe(it) }
         // Odin's config, so the modules show in Odin's own click GUI; registering reloads it, which restores their settings
         ConfigProfiles.modules = modules + variants.keys
         ModuleManager.registerModules(ModuleManager.odinConfig, *(modules + variants.keys).toTypedArray())

@@ -1,6 +1,5 @@
 package com.ashyaddon.features.macros
 
-import com.ashyaddon.utils.InvActions
 import com.ashyaddon.Categories
 import com.ashyaddon.events.ContainerOverlayEvent
 import com.ashyaddon.events.TickStartEvent
@@ -42,18 +41,8 @@ object SlotLock : Module(
     private var armed = -1
     private var pairing = -1
     private var paired = false
-    private val owedClicks = ArrayDeque<Int>()
-    private var owedMenu = -1
 
     init {
-        on<TickStartEvent> {
-            if (owedClicks.isEmpty()) return@on
-            val menu = (mc.gui.screen() as? AbstractContainerScreen<*>)?.menu
-            if (menu == null || menu.containerId != owedMenu) return@on owedClicks.clear()
-            if (!InvActions.ready(0, 0)) return@on
-            InvActions.click(owedMenu, owedClicks.removeFirst(), 0, ContainerInput.PICKUP)
-            InvActions.mark(70, 60)
-        }
         on<TickStartEvent> {
             val player = mc.player
             val screen = mc.gui.screen() as? AbstractContainerScreen<*>
@@ -92,7 +81,6 @@ object SlotLock : Module(
     fun onSlotClick(screen: AbstractContainerScreen<*>, slot: Slot?, button: Int, input: ContainerInput): Boolean {
         val player = mc.player ?: return false
         if (!enabled) return false
-        if (owedClicks.isNotEmpty()) return true
         val index = inventorySlotOf(player, slot)
         if (keyHeld && index >= 0) return pairClick(index)
         if (input == ContainerInput.QUICK_MOVE && index >= 0 && partnerOf(index) >= 0) {
@@ -175,10 +163,8 @@ object SlotLock : Module(
         when {
             b < HOTBAR -> gameMode.handleContainerInput(menu.containerId, slotA.index, b, ContainerInput.SWAP, player)
             a < HOTBAR -> gameMode.handleContainerInput(menu.containerId, slotB.index, a, ContainerInput.SWAP, player)
-            else -> {
-                owedMenu = menu.containerId
-                owedClicks.addAll(listOf(slotA.index, slotB.index, slotA.index))
-            }
+            else -> for (index in intArrayOf(slotA.index, slotB.index, slotA.index))
+                gameMode.handleContainerInput(menu.containerId, index, 0, ContainerInput.PICKUP, player)
         }
     }
 

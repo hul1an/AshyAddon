@@ -29,7 +29,7 @@ object PvpAutoplay : Module(
     private var queueing: String? = null
 
     init {
-        HypixelGame.wanted += this
+        HypixelGame.wanted = { enabled }
 
         on<WorldChangeEvent> { countdown = -1 }
 

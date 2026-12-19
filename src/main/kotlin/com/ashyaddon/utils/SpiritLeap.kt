@@ -1,5 +1,6 @@
 package com.ashyaddon.utils
 
+import kotlin.random.Random
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
 import com.odtheking.odin.OdinMod.mc
@@ -15,6 +16,7 @@ object SpiritLeap {
     private const val MENU_WAIT_TICKS = 30
     private var pendingName: String? = null
     private var waited = 0
+    private var clickAt = 0L
 
     init {
         on<TickStartEvent> {
@@ -24,7 +26,9 @@ object SpiritLeap {
             if (screen.title.string !in setOf("Spirit Leap", "Teleport to Player")) return@on
             val slot = screen.menu.slots.subList(11, 16).firstOrNull { it.item.hoverName.string.noControlCodes.substringAfter(' ').equals(name, true) }
                 ?: return@on
-            if (!InvActions.ready(100, 100)) return@on
+            val now = System.currentTimeMillis()
+            if (clickAt == 0L) clickAt = now + Random.nextLong(100, 200)
+            if (now < clickAt) return@on
             mc.player?.clickSlot(slot.index)
             pendingName = null
         }
@@ -44,6 +48,7 @@ object SpiritLeap {
         val slot = (0..8).firstOrNull { isLeap(player.inventory.getItem(it)) } ?: return false.also { ashyMessage("No Spirit Leap on your hotbar.") }
         pendingName = name
         waited = 0
+        clickAt = 0L
         SilentSwap.useSlot(slot, { mc.gameMode?.useItem(player, InteractionHand.MAIN_HAND) }, { pendingName = null })
         return true
     }

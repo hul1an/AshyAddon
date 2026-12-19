@@ -1,6 +1,5 @@
 package com.ashyaddon.features.combat
 
-import com.ashyaddon.utils.ClickGuard
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.features.misc.AntiBot
@@ -33,6 +32,7 @@ object AutoClicker : Module(
     private val maxDelay by NumberSetting("Max Delay", 100.0, 0.0..400.0, 5.0, desc = "The longest gap between clicks. Each gap is picked between the two.", unit = "ms").withDependency { mode == Mode.ATTACK_COOLDOWN }
     private val targetOnly by BooleanSetting("Target Only", true, desc = "Only clicks when something is under your crosshair.").withDependency { mode == Mode.ATTACK_COOLDOWN }
     private val holdLeft by BooleanSetting("Hold Left Click", true, desc = "Only clicks while you hold the attack key. Off, it clicks on its own.").withDependency { mode == Mode.ATTACK_COOLDOWN }
+    private val perTick by NumberSetting("Clicks per tick", 1, 1..20, 1, desc = "How many attacks go out each time it clicks.").withDependency { mode == Mode.ATTACK_COOLDOWN }
     private val cps by NumberSetting("CPS", 10.0, 0.0..20.0, 1.0, desc = "Clicks a second while you hold the attack key.").withDependency { mode == Mode.NO_COOLDOWN }
     private val humanization by BooleanSetting("Humanization", true, desc = "Varies the gap between clicks instead of clicking on a perfect rhythm.").withDependency { mode == Mode.NO_COOLDOWN }
 
@@ -44,7 +44,6 @@ object AutoClicker : Module(
             val player = mc.player
             if (lastMode != mode) scheduledHit = 0L.also { lastMode = mode }
             if (player == null || mc.gameMode == null || mc.gui.screen() != null) return@on run { scheduledHit = 0L }
-            if (player.isUsingItem) return@on
             if (mode == Mode.NO_COOLDOWN) noCooldownTick(player) else attackCooldownTick(player)
         }
     }
@@ -64,19 +63,25 @@ object AutoClicker : Module(
             return
         }
         if (now < scheduledHit) return
-        val target = (mc.hitResult as? EntityHitResult)?.entity?.takeIf { it !== player }
-        if ((target == null && targetOnly) || !ClickGuard.settled()) return
-        if (target != null && fairGame(player, target)) mc.gameMode?.attack(player, target)
-        player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false)
-        scheduledHit = 0L
+        val hit = mc.hitResult as? EntityHitResult
+        if (hit != null && hit.entity !== player) {
+            val fair = fairGame(player, hit.entity)
+            repeat(perTick) {
+                if (fair) mc.gameMode?.attack(player, hit.entity)
+                player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false)
+            }
+            scheduledHit = 0L
+        } else if (!targetOnly) {
+            repeat(perTick) { player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false) }
+            scheduledHit = 0L
+        }
     }
 
     private fun noCooldownTick(player: LocalPlayer) {
         if (!mc.options.keyAttack.isDown || cps < 1.0) return run { scheduledHit = 0L }
         val now = System.currentTimeMillis()
-        // the press itself is the first click
-        if (scheduledHit == 0L) scheduledHit = now + interval()
-        if (now < scheduledHit || !ClickGuard.settled()) return
+        if (scheduledHit == 0L) scheduledHit = now
+        if (now < scheduledHit) return
         val hit = mc.hitResult as? EntityHitResult
         if (hit != null && hit.entity !== player && fairGame(player, hit.entity)) mc.gameMode?.attack(player, hit.entity)
         player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false)

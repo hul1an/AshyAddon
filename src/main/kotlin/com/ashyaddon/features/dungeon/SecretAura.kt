@@ -95,7 +95,7 @@ object SecretAura : Module(
             lookSince = now
             firedOn = null
         }
-        if (pos == null || pos == firedOn || swapping || now - lookSince < triggerDelay || !ClickGuard.settled()) return
+        if (pos == null || pos == firedOn || swapping || now - lookSince < triggerDelay) return
         click(self, pos) { crosshair()?.takeIf { it.blockPos == pos } }
     }
 
@@ -126,7 +126,8 @@ object SecretAura : Module(
 
     private fun turn(level: ClientLevel, self: LocalPlayer, target: BlockPos): Boolean {
         val look = RotationUtils.look(self.eyePosition, RotationUtils.aimPoint(self.eyePosition, box(level, target), limit(level, target)))
-        return SilentAim.set(RotationUtils.continuous(self, look[0]), look[1], this)
+        val yaw = RotationUtils.mouseStep(self.yRotLast, RotationUtils.continuous(self, look[0]))
+        return SilentAim.set(yaw, RotationUtils.mouseStep(self.xRotLast, look[1]).coerceIn(-90f, 90f), this)
     }
 
     private fun nextTarget(level: ClientLevel, self: LocalPlayer, eye: Vec3): BlockPos? {
@@ -193,7 +194,14 @@ object SecretAura : Module(
     }
 
     private fun dropAim() {
-        if (aimed != null) SilentAim.release(this)
+        val self = mc.player
+        if (self != null && SilentAim.heldBy(this)) {
+            // keep the camera yaw continuous with what the server last saw
+            val shift = RotationUtils.continuous(self, self.yRot) - self.yRot
+            self.yRot += shift
+            self.yRotO += shift
+        }
+        SilentAim.release(this)
         aimed = null
         aimTicks = 0
         clickedOnTick = -1

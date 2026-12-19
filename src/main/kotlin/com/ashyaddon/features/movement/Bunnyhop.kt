@@ -19,7 +19,7 @@ object Bunnyhop : Module(
 ) {
     private val autoJump by BooleanSetting("Auto Jump", true, desc = "Jumps for you as soon as you land, so you keep bouncing.")
     private val holdSprint by BooleanSetting("Hold Sprint", true, desc = "Keeps sprinting between hops without you holding the key.")
-    private val lowHop by BooleanSetting("Low Hop", false, desc = "Cuts your jump short so you land sooner and keep more speed. No real jump is that low, so it is a ban risk.")
+    private val lowHop by BooleanSetting("Low Hop", false, desc = "Cuts your jump short so you land sooner and keep more speed.")
     private val hopHeight by NumberSetting("Hop Height", 1.25, 0.2..1.25, 0.05, desc = "How high you hop. Lower is faster; the top of the range is a normal jump.", unit = " blocks")
         .withDependency { lowHop }
 

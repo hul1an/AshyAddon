@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 object Timer : Module(
     name = "(A) Timer",
     category = Categories.MOVEMENT,
-    description = "Speeds up or slows down your game (can be used on the P3 ring). The server can count the extra movement, so this is a ban risk."
+    description = "Speeds up or slows down your game (can be used on the P3 ring)."
 ) {
     private val multiplier by NumberSetting("Multiplier", 5.0, 0.1..10.0, 0.1, desc = "How fast the game clock runs. Above one is faster, below one is slower.", unit = "x")
     private val actionsOnly by BooleanSetting("Actions Only", false, desc = "Only speeds the clock up while you are standing still.")

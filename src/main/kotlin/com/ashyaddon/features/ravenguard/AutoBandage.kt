@@ -1,6 +1,5 @@
 package com.ashyaddon.features.ravenguard
 
-import com.ashyaddon.utils.Hotbar
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.utils.HealItems
@@ -63,7 +62,7 @@ object AutoBandage : Module(
                     } else if (inventory.selectedSlot != slot) {
                         if (swapBack && returnSlot < 0) returnSlot = inventory.selectedSlot
                         releaseUse()
-                        Hotbar.select(slot)
+                        inventory.selectedSlot = slot
                         swappedAt = now
                     } else if (now - swappedAt >= SWAP_SETTLE_MS) {
                         if (!player.isUsingItem) gameMode.useItem(player, InteractionHand.MAIN_HAND)
@@ -90,7 +89,7 @@ object AutoBandage : Module(
 
     private fun restoreSlot(inventory: Inventory) {
         if (returnSlot < 0) return
-        if (swapBack && returnSlot < 9 && inventory.selectedSlot != returnSlot) Hotbar.select(returnSlot)
+        if (swapBack && returnSlot < 9 && inventory.selectedSlot != returnSlot) inventory.selectedSlot = returnSlot
         returnSlot = -1
     }
 

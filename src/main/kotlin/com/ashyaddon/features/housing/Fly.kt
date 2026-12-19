@@ -1,6 +1,5 @@
 package com.ashyaddon.features.housing
 
-import com.ashyaddon.utils.HypixelGame
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
@@ -12,7 +11,7 @@ import net.minecraft.world.entity.player.Abilities
 object Fly : Module(
     name = "(A) Fly",
     category = Categories.HOUSING,
-    description = "Fly like it's creative. Only runs in Housing."
+    description = "Fly like it's creative."
 ) {
     private val speed by NumberSetting("Speed", 2.0, 1.0..10.0, 0.1, desc = "How fast you fly, as a multiple of normal creative flight.", unit = "x")
     private val force by BooleanSetting("Force", true, desc = "Lets you fly even where the server doesn't allow it. Off, it only changes your fly speed.")
@@ -24,10 +23,8 @@ object Fly : Module(
     private var captured = false
 
     init {
-        HypixelGame.wanted += this
         on<TickStartEvent> {
             val abilities = mc.player?.abilities ?: return@on
-            if (!HypixelGame.inHousing()) return@on restore()
             if (!captured) capture(abilities)
             if (force) abilities.mayfly = true
             if (abilities.mayfly) {
@@ -39,16 +36,11 @@ object Fly : Module(
 
     override fun onEnable() {
         captured = false
-        HypixelGame.ask()
+        mc.player?.let { capture(it.abilities) }
         super.onEnable()
     }
 
     override fun onDisable() {
-        restore()
-        super.onDisable()
-    }
-
-    private fun restore() {
         val abilities = mc.player?.abilities
         if (abilities != null && captured) {
             captured = false
@@ -56,6 +48,7 @@ object Fly : Module(
             abilities.flying = wasFlying && hadMayFly
             abilities.flyingSpeed = hadFlyingSpeed
         }
+        super.onDisable()
     }
 
     private fun capture(abilities: Abilities) {

@@ -161,7 +161,7 @@ object AshyArrowsDevice : Module(
         rotated = true
         releaseInTicks = holdTicks
         lastShot = System.currentTimeMillis()
-        use(player, SilentAim.yaw, SilentAim.pitch)
+        use(player, SilentAim.sentYaw(player), pitch)
     }
 
     private fun use(player: LocalPlayer, yaw: Float, pitch: Float) {

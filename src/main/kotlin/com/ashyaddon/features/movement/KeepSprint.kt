@@ -11,7 +11,7 @@ import kotlin.math.atan2
 object KeepSprint : Module(
     name = "(A) Keep Sprint",
     category = Categories.MOVEMENT,
-    description = "Keeps your momentum and sprint after hitting an entity. Skips a slowdown the server expects, so it is a ban risk."
+    description = "Keeps your momentum and sprint after hitting an entity."
 ) {
     private val maxCurve by NumberSetting("Max Curve", 30.0, 0.0..90.0, 5.0, desc = "How far you can turn and still keep sprinting.", unit = "°")
 

@@ -28,38 +28,46 @@ object SilentAim {
     var pitch = 0f
         private set
     private var owner: Any? = null
-    private const val LET_GO_DEGREES = 5f
+    var moveFix = true
+        private set
+    var moveFixToward = Float.NaN
+        private set
     private var yielding = false
     private var straightWalk = false
     private var sprintOff = false
-    private var clicksFollow = false
 
     private var shownYaw = 0f
     private var shownPitch = 0f
     private var shownValid = false
     private var lastNanos = 0L
 
-    fun set(newYaw: Float, newPitch: Float, claimant: Any): Boolean {
+    fun set(newYaw: Float, newPitch: Float, claimant: Any, fixMovement: Boolean = true): Boolean {
         if (active && owner !== claimant && !yielding) return false
-        take(newYaw, newPitch, claimant, false)
+        take(newYaw, newPitch, claimant, fixMovement, false)
+        return true
+    }
+
+    fun setToward(newYaw: Float, newPitch: Float, claimant: Any, towardYaw: Float): Boolean {
+        if (!set(newYaw, newPitch, claimant)) return false
+        moveFixToward = towardYaw
         return true
     }
 
     fun setYielding(newYaw: Float, newPitch: Float, claimant: Any): Boolean {
         if (active && owner !== claimant) return false
-        take(newYaw, newPitch, claimant, true)
+        take(newYaw, newPitch, claimant, true, true)
         return true
     }
 
-    private fun take(newYaw: Float, newPitch: Float, claimant: Any, yield: Boolean) {
-        val self = mc.player
-        yaw = if (self == null) newYaw else RotationUtils.mouseStep(self.yRotLast, newYaw)
-        pitch = if (self == null) newPitch else RotationUtils.mouseStep(self.xRotLast, newPitch).coerceIn(-90f, 90f)
+    private fun take(newYaw: Float, newPitch: Float, claimant: Any, fixMovement: Boolean, yield: Boolean) {
+        yaw = newYaw
+        pitch = newPitch
         active = true
         owner = claimant
+        moveFix = fixMovement
+        moveFixToward = Float.NaN
         straightWalk = false
         sprintOff = false
-        clicksFollow = false
         yielding = yield
     }
 
@@ -79,38 +87,15 @@ object SilentAim {
 
     fun sprintOff() = active && sprintOff
 
-    /** The player's own item uses go along the held aim too, for aims meant to shoot with. */
-    fun followClicks(claimant: Any) {
-        if (heldBy(claimant)) clicksFollow = true
-    }
-
-    @JvmStatic
-    fun useYaw(real: Float) = if (active && (clicksFollow || ClickGuard.acting)) yaw else real
-
-    @JvmStatic
-    fun usePitch(real: Float) = if (active && (clicksFollow || ClickGuard.acting)) pitch else real
-
     fun release(claimant: Any) {
         if (!heldBy(claimant)) return
         active = false
         owner = null
+        moveFix = true
+        moveFixToward = Float.NaN
         straightWalk = false
         sprintOff = false
-        clicksFollow = false
         yielding = false
-        mc.player?.let { handBack(it) }
-    }
-
-    // full turns picked up while aiming stay on the camera, or the server sees a 360 in one tick
-    private fun handBack(self: LocalPlayer) {
-        val turns = ((self.yRotLast - self.yRot) / 360f).roundToInt() * 360f
-        if (turns != 0f) {
-            self.yRot += turns
-            self.yRotO += turns
-            self.yBob += turns
-            self.yBobO += turns
-        }
-        if (RotationUtils.angleBetween(self.yRot, self.xRot, self.yRotLast, self.xRotLast) > LET_GO_DEGREES) ClickGuard.aimLetGo()
     }
 
     fun heldBy(claimant: Any) = active && owner === claimant
@@ -138,7 +123,7 @@ object SilentAim {
     fun sendPitch(self: LocalPlayer, real: Float) = if (active) pitch else real
 
     @JvmStatic
-    fun moveYaw(real: Float) = if (active) yaw else real
+    fun moveYaw(real: Float) = if (active && moveFix) yaw else real
 
     /** Third person model follows the sent rotation when Show Rotations is on. */
     @JvmStatic
@@ -186,13 +171,6 @@ object RotationUtils {
     fun mouseStep(from: Float, to: Float): Float {
         val gcd = gcd()
         return from + ((to - from) / gcd).roundToInt() * gcd
-    }
-
-    /** Where the rotation the server last got meets [box] within [reach], or null if it misses or a block is in the way. */
-    fun sentHit(self: LocalPlayer, box: AABB, reach: Double): Vec3? {
-        val eye = SilentAim.sentEye(self)
-        val at = if (box.contains(eye)) eye else box.clip(eye, eye.add(dir(self.yRotLast, self.xRotLast).scale(reach))).orElse(null) ?: return null
-        return at.takeIf { clip(self, eye, at).type == HitResult.Type.MISS }
     }
 
     /** The block face under the rotation the server last got, if that block is [pos]. */
@@ -352,7 +330,7 @@ object MoveFix {
     @JvmStatic
     fun apply(input: ClientInput) {
         val player = mc.player ?: return
-        if (!SilentAim.active) return
+        if (!SilentAim.active || !SilentAim.moveFix) return
         val keys = input.keyPresses
         val forward = impulse(keys.forward(), keys.backward()).toDouble()
         val strafe = impulse(keys.left(), keys.right()).toDouble()
@@ -361,7 +339,7 @@ object MoveFix {
             if (sprint != keys.sprint()) input.keyPresses = Input(false, false, false, false, keys.jump(), keys.shift(), sprint)
             return
         }
-        val real = player.yRot
+        val real = if (SilentAim.moveFixToward.isNaN()) player.yRot else SilentAim.moveFixToward
         val solved = if (SilentAim.straightWalk()) straight(real, SilentAim.yaw, forward, strafe, debt)
         else solve(real, SilentAim.yaw, forward, strafe)
         input.keyPresses = Input(solved[0] > 0, solved[0] < 0, solved[1] > 0, solved[1] < 0, keys.jump(), keys.shift(), sprint)

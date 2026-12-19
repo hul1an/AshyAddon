@@ -274,14 +274,16 @@ object BloodCamp : Module(
             return false
         }
         val look = RotationUtils.look(self.eyePosition, point)
-        if (!SilentAim.set(RotationUtils.continuous(self, look[0]), look[1], this)) return false
+        if (!SilentAim.set(RotationUtils.continuous(self, look[0]), look[1], this, false)) return false
         rotated = true
         return true
     }
 
     private fun serverRayReaches(self: LocalPlayer, body: LivingEntity): Boolean {
+        val eye = SilentAim.sentEye(self)
         val reach = minOf(MAX_SURVIVAL_REACH, self.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE)) - REACH_SAFETY
-        return reach > 0.0 && RotationUtils.sentHit(self, body.boundingBox, reach) != null
+        if (reach <= 0.0 || eye.distanceTo(RotationUtils.closestPoint(body.boundingBox, eye)) > reach) return false
+        return serverRayIntersects(self, body, reach)
     }
 
     private fun serverRayPointsAt(self: LocalPlayer, body: LivingEntity): Boolean {

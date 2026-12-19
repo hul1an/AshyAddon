@@ -183,7 +183,7 @@ object AutoGlyph : Module(
         }
         val want = RotationUtils.look(eye, aim)
         val step = RotationUtils.snapStep(fromYaw, fromPitch, RotationUtils.unwrap(want[0], fromYaw), want[1], MAX_TURN, MAX_TURN, carry)
-        aiming = SilentAim.set(step[0], step[1], this)
+        aiming = SilentAim.set(step[0], step[1], this, true)
         if (!aiming) finish()
     }
 

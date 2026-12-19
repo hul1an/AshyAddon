@@ -1,6 +1,5 @@
 package com.ashyaddon.features.combat
 
-import com.ashyaddon.utils.RotationUtils
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
@@ -110,13 +109,10 @@ object Backtrack : Module(
         return looked.takeIf { it !== self && AntiBot.isEnemy(it) && self.distanceTo(it) <= range }
     }
 
-    // only while the shown body is closer than the real one, and never once the real one is out of reach
+    // only worth it while the shown body is closer than the real one
     private fun worthHolding(self: LocalPlayer, target: Player): Boolean {
         val eye = self.eyePosition
-        val real = realPosition(target)
-        val box = target.boundingBox.move(real.subtract(target.position()))
-        if (RotationUtils.closestPoint(box, eye).distanceTo(eye) > self.entityInteractionRange()) return false
-        return eye.distanceToSqr(real) >= eye.distanceToSqr(target.position())
+        return eye.distanceToSqr(realPosition(target)) >= eye.distanceToSqr(target.position())
     }
 
     private fun realPosition(entity: Entity): Vec3 {

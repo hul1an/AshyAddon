@@ -67,7 +67,7 @@ internal class AutoOrb(private val on: () -> Boolean, private val id: () -> Stri
         val inventory = self.inventory
         when (step) {
             Step.SWAP -> if (inventory.selectedSlot != orbSlot) {
-                Hotbar.select(orbSlot)
+                inventory.selectedSlot = orbSlot
                 swappedTick = clicker.tick
             } else if (clicker.tick > swappedTick) step = Step.PRESS
             Step.PRESS -> if (inventory.selectedSlot != orbSlot) step = Step.SWAP
@@ -76,7 +76,7 @@ internal class AutoOrb(private val on: () -> Boolean, private val id: () -> Stri
                 step = Step.RESTORE
             }
             Step.RESTORE -> if (clicker.tick > pressedTick) {
-                if (returnTo != orbSlot && inventory.selectedSlot == orbSlot) Hotbar.select(returnTo)
+                if (returnTo != orbSlot && inventory.selectedSlot == orbSlot) inventory.selectedSlot = returnTo
                 finish()
             }
             Step.IDLE -> {}
@@ -115,7 +115,7 @@ internal class AutoOrb(private val on: () -> Boolean, private val id: () -> Stri
     }
 
     private fun payBack(self: LocalPlayer) {
-        if (self.inventory.selectedSlot == orbSlot) Hotbar.select(owedReturn)
+        if (self.inventory.selectedSlot == orbSlot) self.inventory.selectedSlot = owedReturn
         owedReturn = -1
     }
 
@@ -214,7 +214,7 @@ internal class AutoDaggerSwap(private val cycle: () -> Boolean, private val aggr
         val pick = BlazeDaggers.pick(inventory, shield) ?: return
         when {
             inventory.selectedSlot != pick.slot -> {
-                Hotbar.select(pick.slot)
+                inventory.selectedSlot = pick.slot
                 swappedTick = clicker.tick
             }
             !pick.cycle -> settled()
@@ -381,7 +381,7 @@ internal class AutoHitPhase(private val bowId: () -> String, private val meleeId
         if (id.isBlank()) return false
         val slot = Hotbar.slotOfId(self, id) ?: return false
         if (self.inventory.selectedSlot != slot) {
-            Hotbar.select(slot)
+            self.inventory.selectedSlot = slot
             swappedTick = tick
             return false
         }

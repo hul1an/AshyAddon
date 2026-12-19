@@ -1,6 +1,5 @@
 package com.ashyaddon.features.housing
 
-import com.ashyaddon.utils.HypixelGame
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
@@ -18,7 +17,7 @@ import kotlin.math.min
 object Speed : Module(
     name = "(A) Speed",
     category = Categories.HOUSING,
-    description = "Move faster. Only runs in Housing."
+    description = "Move faster."
 ) {
     private enum class Mode(private val label: String) {
         ATTRIBUTE("Attribute"), MOTION("Motion");
@@ -34,10 +33,8 @@ object Speed : Module(
     private const val GROUND_KEEP = 0.454
 
     init {
-        HypixelGame.wanted += this
         on<TickStartEvent> {
             val player = mc.player ?: return@on
-            if (!HypixelGame.inHousing()) return@on remove(player)
             val allowed = !groundedOnly || player.onGround()
             if (mode == Mode.ATTRIBUTE) {
                 if (!allowed) return@on remove(player)
@@ -54,11 +51,6 @@ object Speed : Module(
             val scale = min(horizontal * multiplier, max(cap, horizontal)) / horizontal
             player.setDeltaMovement(movement.x * scale, movement.y, movement.z * scale)
         }
-    }
-
-    override fun onEnable() {
-        HypixelGame.ask()
-        super.onEnable()
     }
 
     override fun onDisable() {

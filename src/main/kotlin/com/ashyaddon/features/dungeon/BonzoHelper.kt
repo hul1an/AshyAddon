@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
 object BonzoHelper : Module(
     name = "(A) Bonzo Helper",
     category = Category.DUNGEON,
-    description = "Freezes you after using the Bonzo's Staff so the launch is consistent. Hanging in the air is a ban risk."
+    description = "Freezes you after using the Bonzo's Staff so the launch is consistent."
 ) {
     private val delay by NumberSetting("Freeze Delay", 0, 0..5, 1, desc = "Ticks you keep moving after the shot before you freeze. 0 freezes right away.", unit = "t")
     private val timeout by NumberSetting("Launch Timeout", 1500.0, 100.0..1500.0, 50.0, desc = "How long you're held in place waiting for the launch.", unit = "ms")

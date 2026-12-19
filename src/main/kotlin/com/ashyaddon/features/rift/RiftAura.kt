@@ -77,7 +77,7 @@ abstract class RiftAura(private val itemId: String) {
             yawRemainder = yawSum - yawDelta
             pitchRemainder = pitchSum - pitchDelta
         }
-        aiming = SilentAim.set(fromYaw + yawDelta, (fromPitch + pitchDelta).coerceIn(-90f, 90f), this)
+        aiming = SilentAim.set(fromYaw + yawDelta, (fromPitch + pitchDelta).coerceIn(-90f, 90f), this, true)
         return aiming
     }
 

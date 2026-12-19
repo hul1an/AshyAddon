@@ -1,6 +1,5 @@
 package com.ashyaddon.features.dungeon
 
-import com.ashyaddon.utils.Hotbar
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
 import com.ashyaddon.utils.RotationUtils
@@ -219,6 +218,11 @@ object AutoP5 : Module(
             mc.options.keyJump.setDown(true)
             schedule(2) { mc.options.keyJump.setDown(false) }
         }
+        if (autoSoulWhip) {
+            schedule(3) { swapTo("soul whip", "Soul Whip") }
+            schedule(4) { mc.options.keyUse.setDown(true) }
+            schedule(maxOf(5, soulWhipTick)) { mc.options.keyUse.setDown(false) }
+        }
     }
 
     // throws the spray on the way up from the jump, so it lands on the dragon
@@ -228,13 +232,7 @@ object AutoP5 : Module(
         waitingIceSprayTicks++
         val fraction = player.y - floor(player.y)
         if (fraction in 0.08..0.42 || waitingIceSprayTicks >= 6) {
-            if (enabled && holding("ice spray")) mc.startUseItem()
-            // after the spray is out, or the swap could land first and fire the wrong item
-            if (autoSoulWhip) {
-                schedule(2) { swapTo("soul whip", "Soul Whip") }
-                schedule(3) { if (holding("soul whip")) mc.options.keyUse.setDown(true) }
-                schedule(soulWhipTick) { mc.options.keyUse.setDown(false) }
-            }
+            if (enabled && mc.gameMode != null) mc.startUseItem()
             waitingIceSpray = false
             waitingIceSprayTicks = 0
         }
@@ -281,7 +279,7 @@ object AutoP5 : Module(
         val player = mc.player ?: return
         val slot = (0 until 9).firstOrNull { player.inventory.getItem(it).hoverName.string.noControlCodes.lowercase().contains(needle) }
         if (slot == null) ashyMessage("Auto P5 needs $label in your hotbar.")
-        else Hotbar.select(slot)
+        else player.inventory.selectedSlot = slot
     }
 
     /** Walks to one spot with the movement keys, braking before it so it doesn't overshoot. */

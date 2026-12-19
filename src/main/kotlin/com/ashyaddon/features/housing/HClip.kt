@@ -1,6 +1,5 @@
 package com.ashyaddon.features.housing
 
-import com.ashyaddon.utils.HypixelGame
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.utils.Clip
@@ -12,13 +11,13 @@ import com.odtheking.odin.features.Module
 object HClip : Module(
     name = "(A) HClip",
     category = Categories.HOUSING,
-    description = "Teleport forwards through walls. Only runs in Housing."
+    description = "Teleport forwards through walls."
 ) {
     private val distance by NumberSetting("Distance", 3.0, -64.0..64.0, 0.5, desc = "How far to move the way you're facing. Negative moves you backwards.", unit = "b")
 
     init {
         on<TickStartEvent> {
-            if (HypixelGame.inHousing()) Clip.horizontal(distance) else Clip.notInHousing()
+            Clip.horizontal(distance)
             toggle()
         }
     }

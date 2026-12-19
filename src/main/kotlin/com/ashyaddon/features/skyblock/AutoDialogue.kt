@@ -1,8 +1,5 @@
 package com.ashyaddon.features.skyblock
 
-import kotlin.random.Random
-import com.ashyaddon.events.WorldChangeEvent
-import com.ashyaddon.events.TickStartEvent
 import com.odtheking.odin.events.MessageEvent
 import com.odtheking.odin.events.core.on
 import com.odtheking.odin.features.Category
@@ -56,8 +53,6 @@ object AutoDialogue : Module(
     private const val REPEAT_MS = 2000L
     private var lastSent: ClickEvent? = null
     private var lastSentAt = 0L
-    private var pending: ClickEvent? = null
-    private var answerAt = 0L
 
     init {
         on<MessageEvent.Chat> {
@@ -66,20 +61,12 @@ object AutoDialogue : Module(
             val options = options(component)
             if (options.isEmpty() || isGemGame(options)) return@on
             val chosen = choose(options) ?: return@on
+            val connection = mc.connection ?: return@on
             val now = System.currentTimeMillis()
             if (chosen.click == lastSent && now - lastSentAt < REPEAT_MS) return@on
             lastSent = chosen.click
             lastSentAt = now
-            pending = chosen.click
-            answerAt = now + Random.nextLong(250, 550)
-        }
-        on<WorldChangeEvent> { pending = null }
-        on<TickStartEvent> {
-            val click = pending ?: return@on
-            if (System.currentTimeMillis() < answerAt) return@on
-            pending = null
-            val connection = mc.connection ?: return@on
-            when (click) {
+            when (val click = chosen.click) {
                 is ClickEvent.RunCommand -> connection.sendCommand(click.command().removePrefix("/"))
                 is ClickEvent.Custom -> connection.send(ServerboundCustomClickActionPacket(click.id(), click.payload()))
                 else -> {}

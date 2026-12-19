@@ -14,7 +14,7 @@ object SilentSwap {
     private const val QUEUE_DEPTH = 4
     private const val QUEUE_LIFETIME = 6
 
-    private enum class Step { IDLE, ACT, RESTORE }
+    private enum class Step { IDLE, ACT, RESTORE, SETTLE }
     private class Waiting(val slot: Int, val callback: Runnable, val dropped: Runnable?, val askedTick: Long)
 
     private val queued = ArrayDeque<Waiting>()
@@ -23,7 +23,7 @@ object SilentSwap {
     private var current: Waiting? = null
     private var original = 0
 
-    /** True while the held slot is ours and not the player's. */
+    /** True while the held slot is ours, and through the tick it goes back. */
     val isSilent get() = step != Step.IDLE
 
     init {
@@ -55,7 +55,7 @@ object SilentSwap {
                 val next = queued.removeFirstOrNull() ?: return
                 current = next
                 original = inventory.selectedSlot
-                Hotbar.select(next.slot)
+                inventory.selectedSlot = next.slot
                 step = Step.ACT
             }
             Step.ACT -> {
@@ -66,9 +66,13 @@ object SilentSwap {
             Step.RESTORE -> {
                 // hotbar keys don't work in a menu, so the slot can't change back until it closes
                 if (menuOpen) return
-                if (inventory.selectedSlot == current?.slot) Hotbar.select(original)
-                step = Step.IDLE
+                if (inventory.selectedSlot == current?.slot) inventory.selectedSlot = original
+                step = Step.SETTLE
                 current = null
+            }
+            Step.SETTLE -> {
+                step = Step.IDLE
+                advance()
             }
         }
     }
