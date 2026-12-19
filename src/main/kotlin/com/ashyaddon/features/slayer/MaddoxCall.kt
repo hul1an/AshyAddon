@@ -67,8 +67,9 @@ internal class MaddoxCall {
 
     /** The phone can answer with a menu link in chat instead of opening it. */
     fun onChat(component: Component) {
-        if ("[OPEN MENU]" !in component.string) return
-        val link = component.visit({ style, _ -> Optional.ofNullable(style.clickEvent as? ClickEvent.RunCommand) }, Style.EMPTY)
+        // only the phone's own lines start like this; a player's message starts with their name
+        if (!component.string.noControlCodes.trim().startsWith("✆")) return
+        val link = component.visit({ style, text -> Optional.ofNullable(style.clickEvent as? ClickEvent.RunCommand).filter { "OPEN MENU" in text } }, Style.EMPTY)
         link.ifPresent { sendCommand(it.command().removePrefix("/")) }
     }
 
