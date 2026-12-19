@@ -22,6 +22,7 @@ internal class VampireSurvival(
     private val use = ItemUse()
     private var using = Item.MELON
     private var lastUse = 0L
+    private var lastSwap = 0L
     private var iceUpAt = 0L
     private var iceReadyAt = 0L
     private var iceUnheard = 0L
@@ -142,14 +143,14 @@ internal class VampireSurvival(
         val held = inventory.selectedItem.itemId
         if (held == ICE || held in MELONS) {
             // another mod that swapped in the middle of ours can put us back on the item
-            if (now - lastUse < STRAY_MS && inventory.selectedSlot != weapon) {
+            if (now - lastSwap < STRAY_MS && inventory.selectedSlot != weapon) {
                 inventory.selectedSlot = weapon
                 return false
             }
         }
-        // Nebula's stake swap takes a moment and goes back by itself
-        if (held == ICE || held in MELONS || held in STAKES) {
-            if (++offWeapon <= OFF_TICKS) return false
+        // Nebula's swaps take a moment and go back by themselves
+        if (held == ICE || held in MELONS || held in STAKES || held in TUBAS) {
+            if (++offWeapon <= if (held in TUBAS) TUBA_TICKS else OFF_TICKS) return false
         } else {
             offWeapon = 0
             weapon = inventory.selectedSlot
@@ -160,6 +161,7 @@ internal class VampireSurvival(
 
     private fun start(self: LocalPlayer, slot: Int, item: Item, why: String, hits: List<Hit>, now: Long) {
         using = item
+        lastSwap = now
         use.start(self, slot, weapon)
         val coming = hits.filter { it.at - now < 2500 }.sortedBy { it.at }.joinToString { "${it.what} in ${it.at - now}ms, ${(it.chance * 100).toInt()}%" }
         FightLog.say("[Vampire Survival] $item, $why: ${health(self)}, mana $mana, lag $lag; $coming")
@@ -210,6 +212,7 @@ internal class VampireSurvival(
         // hearts they heal, best first
         val MELONS = mapOf("LUSCIOUS_HEALING_MELON" to 12.0, "JUICY_HEALING_MELON" to 9.0, "HEALING_MELON" to 7.0)
         val STAKES = setOf("SHARP_STEAK_STAKE", "STEAK_STAKE")
+        val TUBAS = setOf("WEIRDER_TUBA", "WEIRD_TUBA")
         val TOOK = Regex("^Took ([\\d.]+)❤ (\\(ICED\\) )?from (.+?)!")
         val ON_COOLDOWN = Regex("^This ability is on cooldown for (\\d+)s")
         val MANA = Regex("([\\d,]+)/[\\d,]+\\S* Mana")
@@ -231,5 +234,6 @@ internal class VampireSurvival(
         const val NO_MANA_MS = 1000L
         const val STRAY_MS = 1000L
         const val OFF_TICKS = 5
+        const val TUBA_TICKS = 10
     }
 }

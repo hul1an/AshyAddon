@@ -46,7 +46,8 @@ internal class ItemUse {
     fun sawPacket(packet: Any): Boolean {
         val before = press.landed
         press.sawPacket(packet)
-        if (slot < 0 || clicked || press.landed == before) return false
+        // another mod's swap can get in between, and then the click went to its item
+        if (slot < 0 || clicked || press.landed == before || mc.player?.inventory?.selectedSlot != slot) return false
         clicked = true
         return true
     }
