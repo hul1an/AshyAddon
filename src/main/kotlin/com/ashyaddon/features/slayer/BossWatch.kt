@@ -61,6 +61,7 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
     private var aimTicks = 0
     private var restUntil = 0
     private val clicks = SlamClicks()
+    private val tagLog = TagLog()
     private var missing = 0
     private var ticks = 0
 
@@ -76,6 +77,8 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
         missing = 0
         restUntil = 0
         clicks.reset()
+        tagLog.reset()
+        ticks = 0
         lose()
     }
 
@@ -185,6 +188,7 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
 
         val tags = near.filter { it !is LivingEntity || it is ArmorStand }
             .mapNotNull { tag -> SlayerBoss.nametagText(tag)?.let { tag to it } }
+        tagLog.update(tags.filter { (tag, text) -> text.isNotEmpty() && (flat(tag.position(), at) <= TAG_RANGE || "Clotgoyle" in text) }.associate { (tag, text) -> tag.id to text }, ticks, health)
         tagged = tags.any { (_, text) -> "STONEWRATH" in text.uppercase() }
         val now = tags.filter { (_, text) -> "Clotgoyle" in text && "Cadaver" !in text }
             .mapNotNull { (tag, _) -> bodyUnder(tag, body) }.associateBy { it.id }
@@ -239,6 +243,7 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
         const val UP = 1.5
         const val SLAM_HEIGHT = 3.0
         const val TAG_HEIGHT = 2.0
+        const val TAG_RANGE = 3.0
         const val ROSE_TICKS = 4
         const val SPARE_TICKS = 20
         const val REST_TICKS = 40
