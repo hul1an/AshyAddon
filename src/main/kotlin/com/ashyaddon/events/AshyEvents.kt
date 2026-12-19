@@ -1,14 +1,16 @@
 package com.ashyaddon.events
 
+import com.ashyaddon.utils.MoveFix
 import com.odtheking.odin.OdinMod.mc
 import com.odtheking.odin.events.core.CancellableEvent
 import com.odtheking.odin.events.core.Event
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import com.ashyaddon.utils.MoveFix
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.ClientInput
+import net.minecraft.resources.Identifier
 
 object TickStartEvent : Event
 
@@ -26,6 +28,9 @@ interface MotionEvent : Event {
 /** After a container screen has drawn, for overlays that sit on top of it. */
 class ContainerOverlayEvent(val screen: AbstractContainerScreen<*>, val graphics: GuiGraphicsExtractor) : Event
 
+/** Over the game and under the HUD, every frame the HUD is drawn. */
+class OverlayRenderEvent(val graphics: GuiGraphicsExtractor, val partialTick: Float) : Event
+
 object AshyEvents {
     private var lastLevel: ClientLevel? = null
 
@@ -36,6 +41,9 @@ object AshyEvents {
                 WorldChangeEvent(lastLevel).postAndCatch()
             }
             TickStartEvent.postAndCatch()
+        }
+        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("ashyaddon", "overlay")) { graphics, delta ->
+            if (mc.level != null && !mc.gui.hud.isHidden) OverlayRenderEvent(graphics, delta.getGameTimeDeltaPartialTick(true)).postAndCatch()
         }
     }
 

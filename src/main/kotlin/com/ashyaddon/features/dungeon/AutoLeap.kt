@@ -3,6 +3,7 @@ package com.ashyaddon.features.dungeon
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
+import com.ashyaddon.utils.P3Sections
 import com.ashyaddon.utils.SpiritLeap
 import com.ashyaddon.utils.ashyMessage
 import com.odtheking.odin.clickgui.settings.RenderableSetting.Companion.withDependency
@@ -48,15 +49,8 @@ object AutoLeap : Module(
     private val CRYSTAL_LINE = Regex("^(?:\\[[^]]+] )?(\\w+) picked up an Energy Crystal!")
     private val DOOR_LINE = Regex("^(?:\\[[^]]+] )?(\\w+) opened a (?:WITHER|Blood) door!")
     private val DEVICE_LINE = Regex("^(?:\\[[^]]+] )?(\\w{1,16}) completed a device! \\(\\d+/\\d+\\)")
-    private val LAST_OF_SECTION = Regex("(?:completed a device!|activated a terminal!|activated a lever!) \\((\\d+)/\\1\\)$")
-    private const val P3_START = "[BOSS] Goldor: Who dares trespass into my domain?"
-    private const val GATE_DESTROYED = "The gate has been destroyed!"
     private const val DOOR_Y = 69
 
-    // P3 section, 1 to 4, 0 outside P3; a section ends once its gate is down and its last device is done
-    private var section = 0
-    private var gateDown = false
-    private var sectionDone = false
     private var ssLeapIn = -1
 
     init {
@@ -72,10 +66,9 @@ object AutoLeap : Module(
             DEVICE_LINE.find(line)?.let { device ->
                 val finisher = device.groupValues[1]
                 val mine = finisher.equals(me, true)
-                if (afterSs && f7() && section == 1 && (ssAnyone || (mine && ssMine))) ssLeapIn = 1
+                if (afterSs && f7() && P3Sections.current == 1 && (ssAnyone || (mine && ssMine))) ssLeapIn = 1
                 if (afterI4 && mine && f7() && self.position().distanceToSqr(63.5, 127.0, 35.5) < 2.25) leapClass(i4Class)
             }
-            trackSection(line)
         }
 
         on<TickStartEvent> {
@@ -83,30 +76,11 @@ object AutoLeap : Module(
         }
 
         on<WorldChangeEvent> {
-            section = 0
             ssLeapIn = -1
         }
     }
 
     private fun f7() = DungeonUtils.inDungeons && DungeonUtils.isFloor(7)
-
-    private fun trackSection(line: String) {
-        if (line == P3_START && f7()) {
-            section = 1
-            gateDown = false
-            sectionDone = false
-            return
-        }
-        if (section == 0) return
-        if (line == GATE_DESTROYED) gateDown = true
-        else if (LAST_OF_SECTION.containsMatchIn(line)) sectionDone = true
-        else return
-        if (gateDown && sectionDone) {
-            section = if (section >= 4) 0 else section + 1
-            gateDown = false
-            sectionDone = false
-        }
-    }
 
     private fun crystalLeap(self: LocalPlayer) {
         if (autoDecide) nearestNorth(self)?.let { return leap(it) }
