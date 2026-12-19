@@ -11,7 +11,9 @@ import com.ashyaddon.settings.ChoiceSetting
 import com.ashyaddon.utils.ScoreboardUtils
 import com.ashyaddon.utils.SlayerBoss
 import com.ashyaddon.utils.ashyMessage
+import com.odtheking.odin.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.odtheking.odin.clickgui.settings.impl.ActionSetting
+import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.MapSetting
 import com.odtheking.odin.clickgui.settings.impl.NumberSetting
 import com.odtheking.odin.clickgui.settings.impl.StringSetting
@@ -42,11 +44,16 @@ object VampireMacro : Module(
     private val cps by NumberSetting("CPS", 9.0, 4.0..11.5, 0.5, desc = "Clicks a second on the boss, its Clotgoyles and the Killer Spring.")
     private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim turns onto the target. Lower is smoother.", unit = "%")
     private val phaseSkip by NumberSetting("Phase Skip Threshold", 950.0, 0.0..1500.0, 50.0, desc = "Killer Springs and Clotgoyles that show up with the boss below this much health are ignored, to just finish him. 0 never ignores them.", unit = " HP")
+    private val autoHeal by BooleanSetting("Auto Heal", true, desc = "Eats a Healing Melon when you're low, or before a hit that would kill you. Turn off Nebula's.")
+    private val healBelow by NumberSetting("Auto Heal Percentage", 55.0, 10.0..95.0, 5.0, desc = "Use a Healing Melon below this health percentage.", unit = "%").withDependency { autoHeal }
+    private val autoIce by BooleanSetting("Auto Holy Ice", true, desc = "Times Holy Ice for Twinclaws, and shifts it to also cover Mania when one use can catch both. Turn off Nebula's.")
+    private val iceLead by NumberSetting("Holy Ice Lead", 0.6, 0.3..1.0, 0.1, desc = "How long Holy Ice should already be up when a hit lands, with your ping counted in. Higher is safer against lag, lower leaves more room to cover Mania too.", unit = "s").withDependency { autoIce }
     private val minRift by NumberSetting("Minimum Rift Time", 0.0, 0.0..30.0, 1.0, desc = "With less Rift time than this left at 2 kills to go, it swaps lobbies before spawning the boss. Coming back takes another Dimensional Infusion. 0 never swaps.", unit = "m")
     private val area by ChoiceSetting("Fight Area", FREE, "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. $FREE takes the nearest one without other players or their bosses in it.") { listOf(FREE, NEBULA_SPOT) + spots.keys }
     private var areaName by StringSetting("Area Name", "", 24, desc = "What to call the area you're adding.", placeholder = "Basement")
     private val addArea by ActionSetting("Add Area Here", desc = "Saves where you're standing under the name above. The same name again moves it.") { addSpot() }
     private val removeArea by ActionSetting("Remove Picked Area", desc = "Deletes the area picked in Fight Area.") { removeSpot() }
+    private val packetLog by BooleanSetting("Packet Log", false, desc = "Writes every boss fight to logs/ashyaddon in your game folder, for tuning the macro. Keeps the last 20.")
     private val spots by MapSetting("Boss Spots", mutableMapOf<String, List<Double>>())
 
     private enum class State(val says: String) {
@@ -62,7 +69,8 @@ object VampireMacro : Module(
     private const val NEBULA_SPOT = "Nebula's Spot"
     private const val NEBULA = "n macro Vampiric Melon Macro"
 
-    private val fight = VampireFight({ cps }, { aimSpeed }, { phaseSkip })
+    private val survival = VampireSurvival({ autoHeal }, { healBelow }, { autoIce }, { iceLead })
+    private val fight = VampireFight({ cps }, { aimSpeed }, { phaseSkip }) { survival.busy }
     private val call = MaddoxCall()
     private val progress = QuestProgress()
     private val picker = AreaPicker()
@@ -93,12 +101,14 @@ object VampireMacro : Module(
         on<TickStartEvent> {
             val self = mc.player ?: return@on
             link = self.connection.connection
+            if (LocationUtils.isCurrentArea(Island.Rift)) survival.tick(self)
+            survival.log(self)
             if (resendAt > 0 && System.currentTimeMillis() >= resendAt) {
                 resendAt = 0
                 nebula(nebulaWanted)
             }
             if (state == State.CALLING) {
-                if (!VampireSurvival.busy) call.tick(self)?.let { stop(it) }
+                if (!survival.busy) call.tick(self)?.let { stop(it) }
                 return@on
             }
             if (mc.gui.screen() != null) return@on fight.letGo()
@@ -144,6 +154,7 @@ object VampireMacro : Module(
         on<MotionEvent.Post> { mc.player?.let { fight.sentMotion(it) } }
         on<MessageEvent.Chat> {
             val line = message.trim()
+            mc.player?.let { survival.onChat(it, line) }
             if (state == State.FIGHTING && "from Stonewrath!" in line) mc.player?.let { fight.slammed(it) }
             when {
                 line.startsWith("[Important] This server will restart soon") -> serverRestart()
@@ -169,9 +180,19 @@ object VampireMacro : Module(
                 state == State.CALLING -> call.onChat(component)
             }
         }
-        onReceive<ClientboundSoundPacket> { heard(sound.value().location().path) { Vec3(x, y, z) } }
+        onReceive<ClientboundSoundPacket> {
+            val name = sound.value().location().path
+            heard(name) { Vec3(x, y, z) }
+            mc.execute { survival.hear(mc.player ?: return@execute, name, pitch, Vec3(x, y, z)) }
+        }
         onReceive<ClientboundSoundEntityPacket> { heard(sound.value().location().path) { mc.level?.getEntity(id)?.position() } }
-        onReceive<ClientboundSystemChatPacket> { if (overlay) riftTime.onActionBar(content.string.noControlCodes) }
+        onReceive<ClientboundSystemChatPacket> {
+            if (!overlay) return@onReceive
+            val text = content.string.noControlCodes
+            riftTime.onActionBar(text)
+            survival.onActionBar(text)
+        }
+        on<PacketEvent.Receive> { FightLog.received(packet) }
         on<ChatShownEvent> {
             val line = message.trim()
             if (!line.startsWith("NebulaClient") || "Vampiric Melon Macro:" !in line) return@on
@@ -190,6 +211,8 @@ object VampireMacro : Module(
             if (nebulaOn != nebulaWanted && now - askedAt < REPLY_MS) resendAt = now + RESEND_MS
         }
         on<PacketEvent.Send> {
+            FightLog.sent(packet)
+            survival.sawPacket(packet)
             val command = (packet as? ServerboundChatCommandPacket)?.command() ?: (packet as? ServerboundChatCommandSignedPacket)?.command()
             if (command == NEBULA) {
                 // Nebula takes its command before it gets this far; Hypixel must never see it
@@ -200,6 +223,7 @@ object VampireMacro : Module(
         }
         on<WorldChangeEvent> {
             riftTime.reset()
+            survival.reset()
             if (state == State.SWAPPING) {
                 if (!leftRift) nextLeave = System.currentTimeMillis() + LOAD_MS
                 leftRift = true
@@ -235,6 +259,8 @@ object VampireMacro : Module(
     override fun onDisable() {
         if (state == State.CALLING) call.finish()
         fight.reset()
+        survival.reset()
+        FightLog.stop("macro off")
         nebula(false)
         state = State.STARTING
         super.onDisable()
@@ -306,6 +332,7 @@ object VampireMacro : Module(
     private fun go(next: State, says: String = next.says) {
         if (state == State.CALLING) call.finish()
         fight.reset()
+        if (next != State.FIGHTING) FightLog.stop(next.name) else if (packetLog) FightLog.start()
         state = next
         since = System.currentTimeMillis()
         walkingSince = since

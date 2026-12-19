@@ -9,7 +9,7 @@ internal class ItemUse {
     private val press = AbilityPress()
     private var slot = -1
     private var back = -1
-    private var before = 0
+    private var clicked = false
     private var ticks = 0
 
     /** Also for the tick it goes back on, so nothing is hit on the same tick as a swap. */
@@ -19,7 +19,7 @@ internal class ItemUse {
     fun start(self: LocalPlayer, to: Int, backTo: Int) {
         slot = to
         back = backTo
-        before = press.landed
+        clicked = false
         ticks = 0
         busy = true
         self.inventory.selectedSlot = to
@@ -27,25 +27,29 @@ internal class ItemUse {
         press.click()
     }
 
-    /** True on the tick after the click went out. */
-    fun tick(self: LocalPlayer): Boolean {
+    fun tick(self: LocalPlayer) {
         press.beginTick()
         if (slot < 0) {
             busy = false
-            return false
+            return
         }
-        val used = press.landed > before
         val inventory = self.inventory
         // someone else picked another slot, so leave it there
         if (inventory.selectedSlot != slot) slot = -1
-        else if (used || mc.gui.screen() != null || ++ticks > GIVE_UP_TICKS) {
+        else if (clicked || mc.gui.screen() != null || ++ticks > GIVE_UP_TICKS) {
             inventory.selectedSlot = back
             slot = -1
         } else press.click()
-        return used
     }
 
-    fun sawPacket(packet: Any) = press.sawPacket(packet)
+    /** True when this is the click going out. */
+    fun sawPacket(packet: Any): Boolean {
+        val before = press.landed
+        press.sawPacket(packet)
+        if (slot < 0 || clicked || press.landed == before) return false
+        clicked = true
+        return true
+    }
 
     fun cancel() {
         press.beginTick()

@@ -21,7 +21,8 @@ import kotlin.random.Random
 internal class VampireFight(
     private val cps: () -> Double,
     private val aimSpeed: () -> Double,
-    phaseSkip: () -> Double
+    phaseSkip: () -> Double,
+    private val handsFull: () -> Boolean
 ) {
     private val aim = SmoothAim { 6 / aimSpeed() }
     private val walker = PathWalker()
@@ -151,7 +152,7 @@ internal class VampireFight(
 
     private fun swing(bothButtons: Boolean) {
         val now = System.currentTimeMillis()
-        if (now < nextClick || VampireSurvival.busy) return
+        if (now < nextClick || handsFull()) return
         KeyMapping.click(if (left || !bothButtons) mc.options.keyAttack.key else mc.options.keyUse.key)
         left = !left
         (mc.hitResult as? EntityHitResult)?.entity?.let { chasers.hit(it) }
