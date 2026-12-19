@@ -186,7 +186,7 @@ public final class SlayerBoss {
       }
    }
 
-   static String parseOwner(String line) {
+   public static String parseOwner(String line) {
       String plain = strip(line);
       Matcher matcher = SPAWNED_BY.matcher(plain);
       if (matcher.find()) {

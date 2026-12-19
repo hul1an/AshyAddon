@@ -48,7 +48,13 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
 
     private var alive: Map<Int, Entity> = emptyMap()
     private val died = HashMap<Int, Skull>()
+    // where ours died; a slam that misses lets them back up there
+    private val graves = ArrayList<Skull>()
+    // his own springs and Clotgoyles, and whether they came too late to matter
     private val ignored = HashMap<Int, Boolean>()
+    private var clottingUntil = 0
+    private var springUntil = 0
+    private var nameTag: Entity? = null
     private var health = Double.MAX_VALUE
     private var last: Vec3? = null
     private var lastFlier: Entity? = null
@@ -66,7 +72,11 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         skulls = emptyList()
         alive = emptyMap()
         died.clear()
+        graves.clear()
         ignored.clear()
+        clottingUntil = 0
+        springUntil = 0
+        nameTag = null
         health = Double.MAX_VALUE
         mania = false
         missing = 0
@@ -100,9 +110,11 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
             if (sighting.health() >= 0) health = sighting.health()
         }
         val shown = body is Player && !body.isInvisible
-        bat = if (shown) null else body as? Bat ?: findBat(self)
+        nameTag = nameTag?.takeIf { !it.isRemoved && isOurs(self, it) } ?: findNameTag(self)
+        val named = nameTag?.position()
+        bat = if (shown) null else body as? Bat ?: (named?.subtract(0.0, TAG_HEIGHT, 0.0) ?: last)?.let { findBat(self, it) }
         // with his body gone the tags over him get matched to whatever mob is near, so go by the name tag itself
-        val flier = bat ?: if (body is Player) body else sighting?.label()
+        val flier = bat ?: if (body is Player) body else nameTag
         val at = (if (flier != null && flier !is LivingEntity || flier is ArmorStand) flier.position().subtract(0.0, TAG_HEIGHT, 0.0) else flier?.position()) ?: last ?: return
         val moved = last?.takeIf { flier != null && flier === lastFlier }?.let { at.subtract(it) } ?: Vec3.ZERO
         last = at
@@ -110,7 +122,7 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
 
         val ground = Ground(self.level())
         val floor = ground.below(at).takeIf { it !== at }
-        surroundings(self, at, body, ground)
+        surroundings(self, at, body, ground, named)
         if (shown && !slamming && floor != null && at.y - floor.y <= UP) floorY = floor.y
         stonewrath(self, at)
         standing = mania || shown && !slamming
@@ -153,41 +165,63 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         if (minOf(from.distanceTo(last ?: return), from.distanceTo(self.position())) <= HEAR) lock(self, "click")
     }
 
-    private fun surroundings(self: LocalPlayer, at: Vec3, body: Entity?, ground: Ground) {
-        val near = self.level().getEntities(self, AABB.ofSize(at, RANGE * 2, RANGE * 2, RANGE * 2)) { ours(it, at, body) }
+    private fun surroundings(self: LocalPlayer, at: Vec3, body: Entity?, ground: Ground, named: Vec3?) {
+        val near = self.level().getEntities(self, AABB.ofSize(at, RANGE * 2, RANGE * 2, RANGE * 2))
         // he can be killed from here before anything new he brings out matters
         val lastPhase = health < phaseSkip()
-        springs = near.filter { isSpring(it) && !ignored.getOrPut(it.id) { lastPhase } }
-
         val tags = near.filter { it !is LivingEntity || it is ArmorStand }
             .mapNotNull { tag -> SlayerBoss.nametagText(tag)?.let { tag to it } }
         tagLog.update(tags.filter { (tag, text) -> text.any { !it.isDigit() } && (flat(tag.position(), at) <= TAG_RANGE || "Clotgoyle" in text) }.associate { (tag, text) -> tag.id to text }, ticks, health)
-        tags.filter { (tag, _) -> flat(tag.position(), at) <= TAG_RANGE }.firstNotNullOfOrNull { (_, text) -> STONEWRATH.find(text) }
-            ?.let { takeoffAt = ticks + (it.groupValues[1].toDouble() * 20).toInt() + 1 }
+        // his timers sit right under his name
+        val timers = tags.filter { (tag, _) -> if (named != null) flat(tag.position(), named) <= 1.0 else flat(tag.position(), at) <= TAG_RANGE }.map { it.second }
+        seconds(STONEWRATH, timers)?.let { takeoffAt = ticks + (it * 20).toInt() + 1 }
+        seconds(CLOTTING, timers)?.let { clottingUntil = ticks + (it * 20).toInt() + CLOT_TICKS }
+        seconds(KILLER_SPRING, timers)?.let { if (it > SPRING_NEW) springUntil = ticks + 5 }
+
+        val candles = near.filter { isSpring(it) }
+        for (one in candles) {
+            // the rest of a tower that's already his
+            if (springs.any { flat(it.position(), one.position()) < 1.0 }) ignored.putIfAbsent(one.id, false)
+            else if (ticks <= springUntil) claim(one, at, body, lastPhase)
+        }
+        springs = candles.filter { ignored[it.id] == false }
         val now = tags.filter { (_, text) -> "Clotgoyle" in text && "Cadaver" !in text }
             .mapNotNull { (tag, _) -> bodyUnder(tag, body) }.associateBy { it.id }
-        now.keys.forEach {
-            ignored.getOrPut(it) { lastPhase }
-            died.remove(it)
+        for (one in now.values) if (ticks <= clottingUntil || graves.any { flat(it.at, one.position()) <= GRAVE }) claim(one, at, body, lastPhase)
+        now.keys.forEach { died.remove(it) }
+        for ((id, entity) in alive) if (id !in now && ignored[id] == false) Skull(entity.position(), ticks).let {
+            died[id] = it
+            graves.add(it)
         }
-        for ((id, entity) in alive) if (id !in now && ignored[id] == false) died[id] = Skull(entity.position(), ticks)
         alive = now
         clotgoyles = now.values.filter { ignored[it.id] == false }
 
         died.values.removeIf { ticks - it.tick > SKULL_TICKS }
+        graves.removeIf { ticks - it.tick > SKULL_TICKS }
         val labelled = tags.filter { (_, text) -> "Cadaver" in text }.map { (tag, _) -> ground.below(tag.position()) }
         skulls = if (lastPhase && died.isEmpty()) emptyList() else labelled.ifEmpty { died.values.map { it.at } }
     }
 
-    private fun findBat(self: LocalPlayer): Entity? {
-        bat?.takeIf { it.isAlive }?.let { return it }
-        val from = last ?: return null
-        return self.level().getEntitiesOfClass(Bat::class.java, AABB.ofSize(from, BAT_RANGE * 2, BAT_RANGE * 2, BAT_RANGE * 2)) { it.isAlive }
-            .minByOrNull { it.position().distanceToSqr(from) }
+    private fun seconds(move: Regex, timers: List<String>) = timers.firstNotNullOfOrNull { move.find(it) }?.let { it.groupValues[1].toDouble() }
+
+    /** Marks a new mob as his. Whose it is can't be told later on: another boss has no body to go by while it's a bat. */
+    private fun claim(one: Entity, at: Vec3, body: Entity?, late: Boolean) {
+        if (one.id !in ignored && one.tickCount <= NEW_TICKS && closest(one, at, body)) ignored[one.id] = late
+    }
+
+    private fun isOurs(self: LocalPlayer, tag: Entity) = SlayerBoss.nametagText(tag)?.let(SlayerBoss::parseOwner).equals(self.name.string, true)
+
+    private fun findNameTag(self: LocalPlayer) =
+        self.level().getEntities(self, AABB.ofSize(self.position(), RANGE * 2, RANGE * 2, RANGE * 2)) { isOurs(self, it) }.firstOrNull()
+
+    /** The bat at [from]. Other bosses turn into bats too, and the castle has its own. */
+    private fun findBat(self: LocalPlayer, from: Vec3): Entity? {
+        val bats = self.level().getEntitiesOfClass(Bat::class.java, AABB.ofSize(from, BAT_RANGE * 2, BAT_RANGE * 2, BAT_RANGE * 2)) { it.isAlive }
+        return bats.firstOrNull { it === bat } ?: bats.minByOrNull { it.position().distanceToSqr(from) }
     }
 
     /** Someone else's fight next door has its own springs and Clotgoyles. */
-    private fun ours(entity: Entity, at: Vec3, body: Entity?) = SlayerBoss.sightings().none {
+    private fun closest(entity: Entity, at: Vec3, body: Entity?) = SlayerBoss.sightings().none {
         it.part() == SlayerBoss.Part.BLOODFIEND && it.body() !== body && !it.owned() &&
             flat(it.body().position(), entity.position()) < flat(at, entity.position())
     }
@@ -209,7 +243,7 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         // skull texture of the Killer Spring's candles
         const val SPRING_SKIN = "77f7a7bc8ac86f23ca7bf98afeb76960227e1832fe209a3026f6ceb8bde74f54"
         const val RANGE = 24.0
-        const val BAT_RANGE = 10.0
+        const val BAT_RANGE = 4.0
         // higher than a jump or a knock goes
         const val UP = 1.5
         const val TAG_HEIGHT = 2.0
@@ -224,7 +258,16 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         const val MANIA_TICKS = 20
         const val SKULL_TICKS = 600
         const val LEAD = 3.0
+        // Clotgoyles show up until about 1.5 seconds after the countdown
+        const val CLOT_TICKS = 50
+        // the spring comes with the first moments of its 15 seconds
+        const val SPRING_NEW = 13.0
+        const val NEW_TICKS = 60
+        const val GRAVE = 2.5
         val STONEWRATH = Regex("STONEWRATH ([\\d.]+)s")
+        // Resurrect gets the dead ones back up
+        val CLOTTING = Regex("(?:CLOTTING|RESURRECT) ([\\d.]+)s")
+        val KILLER_SPRING = Regex("KILLER SPRING ([\\d.]+)s")
     }
 }
 

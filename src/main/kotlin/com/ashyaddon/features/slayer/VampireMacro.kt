@@ -290,7 +290,10 @@ object VampireMacro : Module(
     private fun ownBoss(): SlayerBoss.Sighting? {
         val bosses = SlayerBoss.sightings().filter { it.part() == SlayerBoss.Part.BLOODFIEND }
         bosses.firstOrNull { it.owned() }?.let { bossId = it.body().id }
-        bosses.firstOrNull { it.body().id == bossId }?.let { return it }
+        bosses.firstOrNull { it.body().id == bossId }?.let {
+            guessTicks = 0
+            return it
+        }
         val guess = bosses.firstOrNull { it.mine() } ?: return null
         guessTicks = if (guess.body().id == guessId) guessTicks + 1 else 0
         guessId = guess.body().id
