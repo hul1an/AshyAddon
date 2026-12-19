@@ -6,7 +6,6 @@ import com.ashyaddon.utils.SmoothAim
 import com.ashyaddon.utils.path.Ground
 import com.ashyaddon.utils.path.PathWalker
 import com.odtheking.odin.OdinMod.mc
-import com.odtheking.odin.utils.noControlCodes
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.player.ClientInput
 import net.minecraft.client.player.LocalPlayer
@@ -197,14 +196,6 @@ internal class VampireFight(
         return null
     }
 
-    /** An Impel order is on screen; it goes as soon as it's done or failed. */
-    private fun impelled(): Boolean {
-        val hud = mc.gui.hud
-        val title = hud.title ?: return false
-        if (hud.titleTime <= hud.titleFadeOutTime) return false
-        return ORDER.containsMatchIn("${title.string} ${hud.subtitle?.string.orEmpty()}".noControlCodes)
-    }
-
     private companion object {
         const val PLAYER_WIDTH = 0.6
         const val PLAYER_HEIGHT = 1.8
@@ -219,6 +210,5 @@ internal class VampireFight(
         const val AREA = 20.0
         const val AREA_HEIGHT = 3.0
         const val GIVE_UP_MS = 10_000L
-        val ORDER = Regex("\\b(CLICK UP|CLICK DOWN|JUMP|SNEAK)\\b", RegexOption.IGNORE_CASE)
     }
 }

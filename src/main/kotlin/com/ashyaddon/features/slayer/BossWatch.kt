@@ -110,7 +110,7 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
             if (sighting.health() >= 0) health = sighting.health()
         }
         val shown = body is Player && !body.isInvisible
-        nameTag = nameTag?.takeIf { !it.isRemoved && isOurs(self, it) } ?: findNameTag(self)
+        nameTag = ourNameTag(self, nameTag)
         val named = nameTag?.position()
         bat = if (shown) null else body as? Bat ?: (named?.subtract(0.0, TAG_HEIGHT, 0.0) ?: last)?.let { findBat(self, it) }
         // with his body gone the tags over him get matched to whatever mob is near, so go by the name tag itself
@@ -208,11 +208,6 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
     private fun claim(one: Entity, at: Vec3, body: Entity?, late: Boolean) {
         if (one.id !in ignored && one.tickCount <= NEW_TICKS && closest(one, at, body)) ignored[one.id] = late
     }
-
-    private fun isOurs(self: LocalPlayer, tag: Entity) = SlayerBoss.nametagText(tag)?.let(SlayerBoss::parseOwner).equals(self.name.string, true)
-
-    private fun findNameTag(self: LocalPlayer) =
-        self.level().getEntities(self, AABB.ofSize(self.position(), RANGE * 2, RANGE * 2, RANGE * 2)) { isOurs(self, it) }.firstOrNull()
 
     /** The bat at [from]. Other bosses turn into bats too, and the castle has its own. */
     private fun findBat(self: LocalPlayer, from: Vec3): Entity? {
