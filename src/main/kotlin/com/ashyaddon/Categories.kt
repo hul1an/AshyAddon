@@ -2,7 +2,7 @@ package com.ashyaddon
 
 import com.odtheking.odin.features.Category
 
-// Odin's own panels sit at y 10, x 10..690; ours continue the row.
+// Odin wants a panel position with every category, but these only show in our own menu.
 object Categories {
     val COMBAT = Category.custom("Combat", 860, 10)
     val MOVEMENT = Category.custom("Movement", 1030, 10)
@@ -12,6 +12,6 @@ object Categories {
     val RIFT = Category.custom("Rift", 860, 300)
     val SLAYER = Category.custom("Slayer", 1030, 300)
     val RAVENGUARD = Category.custom("Ravenguard", 1200, 300)
-    // hidden: nothing in it is registered in AshyAddon, and Odin skips empty panels
+    // hidden: nothing in it is registered in AshyAddon, and the menu doesn't list it
     val HOUSING = Category.custom("Housing", 1370, 300)
 }

@@ -87,6 +87,7 @@ import com.ashyaddon.features.variants.AshyCamera
 import com.ashyaddon.features.variants.AshyDungeonMap
 import com.ashyaddon.features.variants.AshyLeapMenu
 import com.ashyaddon.features.variants.AshySimonSays
+import com.ashyaddon.gui.Menu
 import com.ashyaddon.utils.ClickGuard
 import com.ashyaddon.utils.GhostBlocks
 import com.ashyaddon.utils.P3Sections
@@ -97,26 +98,26 @@ import com.ashyaddon.utils.SlayerTracker
 import com.ashyaddon.utils.SpiritLeap
 import com.ashyaddon.utils.blink.PacketBlink
 import com.ashyaddon.utils.blink.TickBlink
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonParser
+import com.odtheking.odin.OdinMod
+import com.odtheking.odin.config.ModuleConfig
 import com.odtheking.odin.events.core.EventBus
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.features.ModuleManager
-import com.odtheking.odin.features.impl.boss.ArrowAlign
-import com.odtheking.odin.features.impl.boss.ArrowsDevice
-import com.odtheking.odin.features.impl.boss.SimonSays
-import com.odtheking.odin.features.impl.render.Camera
 import net.fabricmc.api.ClientModInitializer
+import java.io.File
 
 object AshyAddon : ClientModInitializer {
 
-    /** Our variant -> the Odin module it copies; the click GUI lists it straight under that module. */
-    private val variants: Map<Module, Module> = mapOf(
-        AshyArrowAlign to ArrowAlign,
-        AshyArrowsDevice to ArrowsDevice,
-        AshySimonSays to SimonSays,
-        AshyCamera to Camera
-    )
+    /** Keeps our names apart from Odin's, which share one list. */
+    const val PREFIX = "(A) "
+    private const val CONFIG_NAME = "ashyaddon.json"
 
-    private val modules: List<Module> = listOf(
+    /** Ours alone, so the features show in our own menu and not in Odin's. */
+    val config by lazy { ModuleConfig(CONFIG_NAME) }
+
+    val features: List<Module> = listOf(
         AimAssist, AntiFireball, AutoBandage, AutoClicker,
         AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, WitherAimbot, TrueSplits, AutoP5, AutoLeap, DungeonDoors, SecretAura, AshyDungeonMap, AshyLeapMenu,
         AutoChest, CommandShortcuts, KeybindShortcuts, SlotLock, ChestStealer, CrownValue, HealSlots, InventoryCleaner, InventorySorter,
@@ -127,21 +128,25 @@ object AshyAddon : ClientModInitializer {
         AntiShy, AutoGlyph, AutoHack, AutoJoey, AutoScribe, InfestedAura, LarvaAura, OdonataAura,
         AutoDialogue, CustomSounds, LowballChecker, Lowballer,
         SlayerQol,
-        AbilityGuard, RunStats
+        AbilityGuard, RunStats,
+        AshyArrowAlign, AshyArrowsDevice, AshySimonSays, AshyCamera
     )
 
     override fun onInitializeClient() {
         AshyEvents.install()
         listOf(ServerClock, SilentSwap, ClickGuard, GhostBlocks, SlayerTracker, SpiritLeap, P3Sections, SecretSignals, TickBlink, PacketBlink).forEach { EventBus.subscribe(it) }
-        // Odin's config, so the modules show in Odin's own click GUI; registering reloads it, which restores their settings
-        ConfigProfiles.modules = modules + variants.keys
-        ModuleManager.registerModules(ModuleManager.odinConfig, *(modules + variants.keys).toTypedArray())
+        ConfigProfiles.modules = features
+        runCatching { copyFromOdin() }.onFailure { OdinMod.logger.error("Couldn't copy AshyAddon's settings out of Odin's config", it) }
+        ModuleManager.registerModules(config, *features.toTypedArray(), Menu)
     }
 
-    @JvmStatic
-    fun placeVariants(sorted: List<Module>): List<Module> {
-        val under = variants.entries.groupBy({ it.value }, { it.key })
-        val placed = sorted.filter { variants[it]?.let { original -> original in sorted } != true }
-        return placed.flatMap { module -> listOf(module) + under[module].orEmpty().filter { it in sorted } }
+    // Odin drops settings it has no feature for the next time it saves, so any of ours in its file have to come out first
+    private fun copyFromOdin() {
+        val ours = File(OdinMod.configFile, "addons/$CONFIG_NAME")
+        val odins = File(OdinMod.configFile, "odin-config.json")
+        if (ours.exists() || !odins.isFile) return
+        val saved = JsonParser.parseString(odins.readText()).asJsonArray.filter { it.asJsonObject["name"].asString.startsWith(PREFIX) }
+        ours.parentFile.mkdirs()
+        ours.writeText(GsonBuilder().setPrettyPrinting().create().toJson(saved))
     }
 }
