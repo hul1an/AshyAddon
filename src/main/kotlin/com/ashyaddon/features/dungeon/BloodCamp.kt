@@ -274,7 +274,7 @@ object BloodCamp : Module(
             return false
         }
         val look = RotationUtils.look(self.eyePosition, point)
-        if (!SilentAim.set(RotationUtils.continuous(self, look[0]), look[1], this, false)) return false
+        if (!SilentAim.set(RotationUtils.continuous(self, look[0]), look[1], this)) return false
         rotated = true
         return true
     }
