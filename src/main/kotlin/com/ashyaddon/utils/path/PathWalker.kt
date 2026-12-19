@@ -26,6 +26,8 @@ internal class PathWalker {
     private var backYaw = 0f
     private var jump = false
     private var sprint = false
+    private var detour = false
+    private var waited = 0
     private val debt = DoubleArray(1)
 
     /** Which way to walk this tick, or null to stand still. */
@@ -45,9 +47,12 @@ internal class PathWalker {
         path = emptyList()
         goal = null
         searchIn = 0
+        detour = false
+        waited = 0
     }
 
-    fun walk(self: LocalPlayer, spot: Vec3, closeEnough: Double) {
+    /** With [patient] it stands still for a while when the only way is a long way round, for a target that comes to us anyway. */
+    fun walk(self: LocalPlayer, spot: Vec3, closeEnough: Double, patient: Boolean = false) {
         val at = self.position()
         val ground = Ground(self.level())
         val to = ground.below(spot)
@@ -62,6 +67,12 @@ internal class PathWalker {
             return
         }
         val heading = if (ground.straight(at, to)) to.also { dropPath() } else follow(self, ground, at, to, closeEnough)
+        if (!detour) waited = 0
+        else if (patient && waited++ < WAIT_TICKS) {
+            yaw = null
+            last = null
+            return
+        }
         val ahead = RotationUtils.look(at, heading)[0]
         yaw = ahead
         sprint = flat(at, to) > SPRINT_FROM
@@ -97,6 +108,7 @@ internal class PathWalker {
             path = it.path ?: return@let
             next = 0
             search = null
+            detour = path.zipWithNext { a, b -> a.distanceTo(b) }.sum() > flat(at, to) * 2 + DETOUR
         }
         // left over from another goal, and it leads away from this one
         val stale = search != null || goal?.let { flat(it, to) > GOAL_MOVED } == true
@@ -118,6 +130,7 @@ internal class PathWalker {
         search = null
         path = emptyList()
         goal = null
+        detour = false
     }
 
     private fun flat(a: Vec3, b: Vec3) = hypot(a.x - b.x, a.z - b.z)
@@ -130,6 +143,8 @@ internal class PathWalker {
         const val SAME_FLOOR = 1.3
         const val GOAL_MOVED = 2.0
         const val LOST = 5.0
+        const val DETOUR = 12.0
+        const val WAIT_TICKS = 200
         const val SPRINT_FROM = 3.0
         const val MOVING = 0.05
         const val STUCK_JUMP = 8

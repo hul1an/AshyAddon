@@ -90,7 +90,7 @@ internal class VampireFight(
     /** Aims at where he's about to come down and is already swinging when he does. */
     private fun await(self: LocalPlayer, landing: Vec3, walk: Boolean) {
         held = null
-        if (walk) walker.walk(self, landing, STAND_OFF)
+        if (walk) walker.walk(self, landing, STAND_OFF, true)
         // right on top of us there's nothing to turn to
         if (flat(landing, self.position()) < 1.0) aim.stop() else aim.at(landing)
         if (watch.slamming) return
@@ -127,7 +127,7 @@ internal class VampireFight(
         if (there && vampires.isNotEmpty()) {
             val before = held
             val now = System.currentTimeMillis()
-            engage(self, vampires, false)
+            engage(self, vampires, false, patient = false)
             if (held !== before || lastHit >= now) triedSince = now
             else if (now - triedSince > GIVE_UP_MS) held?.let { unreachable.add(it.id) }
             return true
@@ -137,10 +137,10 @@ internal class VampireFight(
         return there
     }
 
-    private fun engage(self: LocalPlayer, targets: List<Entity>, bothButtons: Boolean, walk: Boolean = true) {
+    private fun engage(self: LocalPlayer, targets: List<Entity>, bothButtons: Boolean, walk: Boolean = true, patient: Boolean = true) {
         val target = pick(self, targets)
         // a spring's feet are under the floor
-        if (walk) walker.walk(self, if (target is ArmorStand) target.eyePosition else target.position(), STAND_OFF)
+        if (walk) walker.walk(self, if (target is ArmorStand) target.eyePosition else target.position(), STAND_OFF, patient)
         aim.at(target)
         val now = System.currentTimeMillis()
         val hit = (mc.hitResult as? EntityHitResult)?.entity
