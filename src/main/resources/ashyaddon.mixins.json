@@ -35,7 +35,6 @@
     "LocalPlayerMixin",
     "MinecraftMixin",
     "MouseHandlerMixin",
-    "MultiPlayerGameModeMixin",
     "PanelMixin",
     "ParticleEngineMixin",
     "PlayerMixin",

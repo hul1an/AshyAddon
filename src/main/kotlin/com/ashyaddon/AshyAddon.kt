@@ -4,13 +4,9 @@ import com.ashyaddon.events.AshyEvents
 import com.ashyaddon.features.combat.AimAssist
 import com.ashyaddon.features.combat.AntiFireball
 import com.ashyaddon.features.combat.AutoClicker
-import com.ashyaddon.features.combat.Backtrack
-import com.ashyaddon.features.combat.JumpReset
-import com.ashyaddon.features.combat.WTap
 import com.ashyaddon.features.dungeon.AutoClose
 import com.ashyaddon.features.dungeon.AutoLeap
 import com.ashyaddon.features.dungeon.AutoP5
-import com.ashyaddon.features.dungeon.BloodCamp
 import com.ashyaddon.features.dungeon.BonzoHelper
 import com.ashyaddon.features.dungeon.DeathTickTimer
 import com.ashyaddon.features.dungeon.DungeonDoors
@@ -18,29 +14,19 @@ import com.ashyaddon.features.dungeon.DungeonEsp
 import com.ashyaddon.features.dungeon.FullBlock
 import com.ashyaddon.features.dungeon.SecretAura
 import com.ashyaddon.features.dungeon.StormBow
-import com.ashyaddon.features.dungeon.TerminalAura
 import com.ashyaddon.features.dungeon.TrueSplits
 import com.ashyaddon.features.dungeon.WitherAimbot
 import com.ashyaddon.features.macros.AutoChest
-import com.ashyaddon.features.macros.AutoExperiment
-import com.ashyaddon.features.macros.AutoHarp
-import com.ashyaddon.features.macros.AutoJacobus
-import com.ashyaddon.features.macros.AutoSell
 import com.ashyaddon.features.macros.CommandShortcuts
 import com.ashyaddon.features.macros.KeybindShortcuts
 import com.ashyaddon.features.macros.SlotLock
 import com.ashyaddon.features.misc.AntiBot
 import com.ashyaddon.features.misc.AntiNicker
 import com.ashyaddon.features.misc.AntiSwap
-import com.ashyaddon.features.misc.AutoTool
 import com.ashyaddon.features.misc.ConfigProfiles
-import com.ashyaddon.features.misc.ConfigingBlocks
-import com.ashyaddon.features.misc.FastPlace
 import com.ashyaddon.features.misc.FunnyChat
 import com.ashyaddon.features.misc.GhostBlocksModule
 import com.ashyaddon.features.misc.Privacy
-import com.ashyaddon.features.misc.PvpAutoplay
-import com.ashyaddon.features.misc.SpeedMine
 import com.ashyaddon.features.movement.Blink
 import com.ashyaddon.features.movement.Bunnyhop
 import com.ashyaddon.features.movement.FullStop
@@ -101,7 +87,6 @@ import com.ashyaddon.features.variants.AshyCamera
 import com.ashyaddon.features.variants.AshyDungeonMap
 import com.ashyaddon.features.variants.AshyLeapMenu
 import com.ashyaddon.features.variants.AshySimonSays
-import com.ashyaddon.features.variants.AshyTerminalSolver
 import com.ashyaddon.utils.ClickGuard
 import com.ashyaddon.utils.GhostBlocks
 import com.ashyaddon.utils.HypixelGame
@@ -119,7 +104,6 @@ import com.odtheking.odin.features.ModuleManager
 import com.odtheking.odin.features.impl.boss.ArrowAlign
 import com.odtheking.odin.features.impl.boss.ArrowsDevice
 import com.odtheking.odin.features.impl.boss.SimonSays
-import com.odtheking.odin.features.impl.boss.TerminalSolver
 import com.odtheking.odin.features.impl.render.Camera
 import net.fabricmc.api.ClientModInitializer
 
@@ -130,15 +114,14 @@ object AshyAddon : ClientModInitializer {
         AshyArrowAlign to ArrowAlign,
         AshyArrowsDevice to ArrowsDevice,
         AshySimonSays to SimonSays,
-        AshyTerminalSolver to TerminalSolver,
         AshyCamera to Camera
     )
 
     private val modules: List<Module> = listOf(
-        AimAssist, AntiFireball, AutoBandage, JumpReset, WTap, AutoClicker, Backtrack,
-        AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, TerminalAura, WitherAimbot, TrueSplits, AutoP5, AutoLeap, BloodCamp, DungeonDoors, SecretAura, AshyDungeonMap, AshyLeapMenu,
-        AutoChest, AutoExperiment, CommandShortcuts, KeybindShortcuts, SlotLock, AutoHarp, AutoJacobus, AutoSell, ChestStealer, CrownValue, HealSlots, InventoryCleaner, InventorySorter,
-        Alerts, AntiBot, AntiNicker, AntiSwap, Privacy, ConfigProfiles, AutoTool, ConfigingBlocks, FastPlace, FunnyChat, GhostBlocksModule, PvpAutoplay, SpeedMine,
+        AimAssist, AntiFireball, AutoBandage, AutoClicker,
+        AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, WitherAimbot, TrueSplits, AutoP5, AutoLeap, DungeonDoors, SecretAura, AshyDungeonMap, AshyLeapMenu,
+        AutoChest, CommandShortcuts, KeybindShortcuts, SlotLock, ChestStealer, CrownValue, HealSlots, InventoryCleaner, InventorySorter,
+        Alerts, AntiBot, AntiNicker, AntiSwap, Privacy, ConfigProfiles, FunnyChat, GhostBlocksModule,
         Blink, Bunnyhop, FullStop, InventoryWalk, KeepSprint, MoveFixModule, NoPushOutOfBlocks, SafeWalk, Stasis, Timer, Velocity,
         HideAndSeek, MurderMystery,
         AspectRatio, ChatInGui, CustomCapeModule, FreelookModule, Fullbright, Info, MaskTimers, QolVisuals, ChestEsp, DamageTags, FreecamModule, ItemCompare, ItemRarity, Keybinds, MobEsp, PlayerEsp, ShowRotations, SpeedMeter, Trajectory,
