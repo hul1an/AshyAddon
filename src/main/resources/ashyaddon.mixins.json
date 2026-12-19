@@ -15,6 +15,7 @@
     "BlockStateBaseMixin",
     "CameraMixin",
     "ChatComponentAccessor",
+    "ChatComponentMixin",
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "ColorSettingAccessor",

@@ -4,12 +4,14 @@ import com.ashyaddon.utils.MoveFix
 import com.odtheking.odin.OdinMod.mc
 import com.odtheking.odin.events.core.CancellableEvent
 import com.odtheking.odin.events.core.Event
+import com.odtheking.odin.utils.noControlCodes
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.ClientInput
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 
 object TickStartEvent : Event
@@ -31,6 +33,9 @@ class ContainerOverlayEvent(val screen: AbstractContainerScreen<*>, val graphics
 /** Over the game and under the HUD, every frame the HUD is drawn. */
 class OverlayRenderEvent(val graphics: GuiGraphicsExtractor, val partialTick: Float) : Event
 
+/** Any line added to the chat box, including the ones other mods add on this side only. */
+class ChatShownEvent(val message: String) : Event
+
 object AshyEvents {
     private var lastLevel: ClientLevel? = null
 
@@ -51,6 +56,11 @@ object AshyEvents {
     fun input(input: ClientInput) {
         MoveInputEvent(input).postAndCatch()
         MoveFix.apply(input)
+    }
+
+    @JvmStatic
+    fun chatShown(message: Component) {
+        ChatShownEvent(message.string.noControlCodes).postAndCatch()
     }
 
     @JvmStatic
