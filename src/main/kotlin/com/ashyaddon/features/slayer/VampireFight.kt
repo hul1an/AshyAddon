@@ -34,6 +34,7 @@ internal class VampireFight(
     private var otherAim = false
 
     private val watch = BossWatch(phaseSkip)
+    private val chasers = Chasers()
     private var escape: Vec3? = null
 
     private val unreachable = HashSet<Int>()
@@ -44,6 +45,7 @@ internal class VampireFight(
         walker.reset()
         held = null
         watch.reset()
+        chasers.reset()
         escape = null
         unreachable.clear()
     }
@@ -57,14 +59,18 @@ internal class VampireFight(
 
     fun tick(self: LocalPlayer, sighting: SlayerBoss.Sighting?) {
         watch.tick(self, sighting)
+        chasers.tick(self, sighting?.body())
         val landing = watch.landing
         if (landing == null || otherAim || watch.mania || impelled()) return letGo()
-        if (watch.springs.isNotEmpty()) return engage(self, watch.springs, true)
+        val chaser = chasers.nearest
+        // knockback costs more than anything else going on, and it's only one hit
+        if (chaser == null && watch.springs.isNotEmpty()) return engage(self, watch.springs, true)
         val living = watch.clotgoyles
         val body = sighting?.body()
         val place = standAt(self)
         if (place != null) walker.walk(self, place, 0.4) else if (watch.slamming) walker.stop()
         when {
+            chaser != null -> engage(self, listOf(chaser), false, walk = place == null && !watch.slamming)
             living.isNotEmpty() -> engage(self, living, false, walk = place == null)
             watch.standing && body != null -> engage(self, listOf(body), false, walk = place == null)
             else -> await(self, landing, walk = place == null && !watch.slamming)
@@ -117,8 +123,7 @@ internal class VampireFight(
             return there
         }
         val around = AABB.ofSize(spot, AREA * 2, AREA_HEIGHT * 4, AREA * 2)
-        val vampires = self.level().getEntities(self, around) { VAMPIRE.containsMatchIn(SlayerBoss.nametagText(it).orEmpty()) }
-            .mapNotNull { bodyUnder(it, null) }.filter { inArea(it, spot, AREA) && it.id !in unreachable }
+        val vampires = vampires(self, around, null).filter { inArea(it, spot, AREA) && it.id !in unreachable }
         if (there && vampires.isNotEmpty()) {
             val before = held
             val now = System.currentTimeMillis()
@@ -150,6 +155,7 @@ internal class VampireFight(
         if (now < nextClick) return
         KeyMapping.click(if (left || !bothButtons) mc.options.keyAttack.key else mc.options.keyUse.key)
         left = !left
+        (mc.hitResult as? EntityHitResult)?.entity?.let { chasers.hit(it) }
         nextClick = now + (1000 / cps() * (0.8 + Random.nextDouble() * 0.4)).toLong()
     }
 
@@ -211,7 +217,6 @@ internal class VampireFight(
         const val AREA = 20.0
         const val AREA_HEIGHT = 3.0
         const val GIVE_UP_MS = 10_000L
-        val VAMPIRE = Regex("\\b(Thrall|Fledgling|Splatter|Vampire)\\b", RegexOption.IGNORE_CASE)
         val ORDER = Regex("\\b(CLICK UP|CLICK DOWN|JUMP|SNEAK)\\b", RegexOption.IGNORE_CASE)
     }
 }
