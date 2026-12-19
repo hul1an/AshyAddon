@@ -37,6 +37,7 @@ internal class VampireFight(
     private var held: Entity? = null
     private var otherTicks = 0
     private var nextClick = 0L
+    private var lastHit = 0L
     private var left = true
     private var otherAim = false
 
@@ -147,9 +148,9 @@ internal class VampireFight(
             .mapNotNull { bodyUnder(it, null) }.filter { inArea(it, spot) && it.id !in unreachable }
         if (there && vampires.isNotEmpty()) {
             val before = held
-            engage(self, vampires, false)
             val now = System.currentTimeMillis()
-            if (held !== before || nextClick > now) triedSince = now
+            engage(self, vampires, false)
+            if (held !== before || lastHit >= now) triedSince = now
             else if (now - triedSince > GIVE_UP_MS) held?.let { unreachable.add(it.id) }
             return true
         }
@@ -166,10 +167,21 @@ internal class VampireFight(
         aim.at(target)
         val now = System.currentTimeMillis()
         val hit = (mc.hitResult as? EntityHitResult)?.entity
-        if (now < nextClick || hit !in targets) return
+        if (hit in targets) lastHit = now
+        // a right click into the air could use the weapon's ability, so the spring has to be under the crosshair
+        else if (bothButtons || hit != null || !nearCrosshair(self, target)) return
+        if (now < nextClick) return
         KeyMapping.click(if (left || !bothButtons) mc.options.keyAttack.key else mc.options.keyUse.key)
         left = !left
         nextClick = now + (1000 / cps() * (0.8 + Random.nextDouble() * 0.4)).toLong()
+    }
+
+    private fun nearCrosshair(self: LocalPlayer, target: Entity): Boolean {
+        val eye = self.eyePosition
+        val closest = RotationUtils.closestPoint(target.boundingBox, eye)
+        if (eye.distanceTo(closest) > SWING_RANGE || !self.hasLineOfSight(target)) return false
+        val look = RotationUtils.look(eye, Vec3(target.x, closest.y, target.z))
+        return RotationUtils.angleBetween(look[0], look[1], self.yRot, self.xRot) <= SWING_FOV
     }
 
     /** Stays on one target while it lasts, so the aim isn't pulled between two. */
@@ -246,6 +258,9 @@ internal class VampireFight(
         const val ESCAPE = 7.0
         const val STAND_OFF = 1.5
         const val SWITCH_TICKS = 3
+        // a little past reach, and degrees off the middle of the target
+        const val SWING_RANGE = 4.0
+        const val SWING_FOV = 25f
         const val AREA = 20.0
         const val AREA_HEIGHT = 3.0
         const val GIVE_UP_MS = 10_000L
