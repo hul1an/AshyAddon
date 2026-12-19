@@ -1,6 +1,7 @@
 package com.ashyaddon.features.slayer
 
 import com.ashyaddon.Categories
+import com.ashyaddon.events.ChatShownEvent
 import com.ashyaddon.events.MotionEvent
 import com.ashyaddon.events.MoveInputEvent
 import com.ashyaddon.events.TickStartEvent
@@ -9,13 +10,13 @@ import com.ashyaddon.utils.ScoreboardUtils
 import com.ashyaddon.utils.SlayerBoss
 import com.ashyaddon.utils.ashyMessage
 import com.odtheking.odin.clickgui.settings.impl.NumberSetting
+import com.odtheking.odin.events.LevelEvent
 import com.odtheking.odin.events.MessageEvent
 import com.odtheking.odin.events.PacketEvent
 import com.odtheking.odin.events.core.on
 import com.odtheking.odin.features.Module
-import com.odtheking.odin.utils.skyblock.Island
-import com.odtheking.odin.utils.skyblock.LocationUtils
 import net.minecraft.client.player.LocalPlayer
+import net.minecraft.network.Connection
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket
 import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket
 
@@ -43,11 +44,19 @@ object VampireMacro : Module(
     private var state = State.STARTING
     private var since = 0L
     private var nebulaOn = false
+    private var resendAt = 0L
+    private var questStarted = false
+    private var noQuestTicks = 0
+    private var link: Connection? = null
 
     init {
         on<TickStartEvent> {
             val self = mc.player ?: return@on
-            if (!LocationUtils.isCurrentArea(Island.Rift)) return@on stop("you're not in the Rift")
+            link = self.connection.connection
+            if (resendAt > 0 && System.currentTimeMillis() >= resendAt) {
+                resendAt = 0
+                nebula(true)
+            }
             if (state == State.CALLING) {
                 call.tick(self)?.let { stop(it) }
                 return@on
@@ -55,9 +64,14 @@ object VampireMacro : Module(
             if (mc.gui.screen() != null) return@on fight.letGo()
             val boss = SlayerBoss.sightings().firstOrNull { it.part() == SlayerBoss.Part.BLOODFIEND && it.mine() }
             when (state) {
-                State.STARTING -> go(if (boss != null) State.FIGHTING else if (questRunning()) State.FARMING else State.CALLING)
-                // the last boss's body is still around for a moment
-                State.FARMING -> if (boss != null && System.currentTimeMillis() - since > BODY_MS) go(State.FIGHTING)
+                State.STARTING -> go(if (boss != null) State.FIGHTING else if (questMissing()) State.CALLING else State.FARMING)
+                State.FARMING -> {
+                    noQuestTicks = if (!questStarted && questMissing()) noQuestTicks + 1 else 0
+                    // the last boss's body is still around for a moment
+                    if (boss != null && System.currentTimeMillis() - since > BODY_MS) go(State.FIGHTING)
+                    // the sidebar takes a moment to fill in after a trip
+                    else if (noQuestTicks > SIDEBAR_TICKS) go(State.CALLING)
+                }
                 else -> fightTick(self, boss)
             }
         }
@@ -66,10 +80,20 @@ object VampireMacro : Module(
         on<MessageEvent.Chat> {
             val line = message.trim()
             when {
-                line.startsWith("SLAYER QUEST STARTED!") -> go(State.FARMING)
+                line.startsWith("SLAYER QUEST STARTED!") -> {
+                    questStarted = true
+                    go(State.FARMING)
+                }
                 line.startsWith("SLAYER QUEST FAILED!") -> stop("the quest failed")
                 state == State.FIGHTING && (line.startsWith("NICE! SLAYER BOSS SLAIN!") || line.startsWith("SLAYER QUEST COMPLETE!")) -> go(State.CALLING)
                 state == State.CALLING -> call.onChat(component)
+            }
+        }
+        on<ChatShownEvent> {
+            // Nebula is off and offering to travel; a second go inside 5 seconds takes it up
+            if (state == State.FARMING && message.trim().startsWith("NebulaClient") && "Toggle the macro again" in message) {
+                nebulaOn = false
+                resendAt = System.currentTimeMillis() + RESEND_MS
             }
         }
         on<PacketEvent.Send> {
@@ -82,10 +106,16 @@ object VampireMacro : Module(
             } else if (state == State.CALLING) call.sawPacket(packet)
         }
         on<WorldChangeEvent> {
-            // the command is a toggle, so if Nebula already stopped itself, sending it would start it again
-            val farming = nebulaOn
-            nebulaOn = false
-            stop(if (farming) "you changed worlds, so check Nebula's macro is off" else "you changed worlds")
+            // Nebula changes worlds itself on its way to the vampires
+            if (state == State.FARMING) questStarted = false else stop("you changed worlds")
+        }
+        on<LevelEvent.Unload> {
+            // switching servers can end up here too, with the connection still open
+            mc.schedule {
+                if (link?.isConnected == true) return@schedule
+                nebulaOn = false
+                stop("you disconnected")
+            }
         }
     }
 
@@ -93,6 +123,8 @@ object VampireMacro : Module(
         super.onEnable()
         state = State.STARTING
         nebulaOn = false
+        resendAt = 0
+        questStarted = false
         fight.reset()
     }
 
@@ -109,13 +141,16 @@ object VampireMacro : Module(
         else fight.tick(self, boss)
     }
 
-    private fun questRunning() = ScoreboardUtils.contains("bloodfiend") && !ScoreboardUtils.contains("boss slain")
+    /** We're at the vampires without a quest to kill them for. */
+    private fun questMissing() = ScoreboardUtils.contains("stillgore") && (!ScoreboardUtils.contains("bloodfiend") || ScoreboardUtils.contains("boss slain"))
 
     private fun go(next: State) {
         if (state == State.CALLING) call.finish()
         fight.reset()
         state = next
         since = System.currentTimeMillis()
+        resendAt = 0
+        noQuestTicks = 0
         // Auto-Slayer starts the next quest by itself if it's on
         if (next == State.CALLING) call.start(AUTO_SLAYER_MS)
         ashyMessage(next.says)
@@ -136,4 +171,6 @@ object VampireMacro : Module(
 
     private const val BODY_MS = 3000L
     private const val AUTO_SLAYER_MS = 1500L
+    private const val RESEND_MS = 700L
+    private const val SIDEBAR_TICKS = 100
 }
