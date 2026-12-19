@@ -1,6 +1,7 @@
 package com.ashyaddon.features.slayer
 
 import com.ashyaddon.Categories
+import com.ashyaddon.events.MotionEvent
 import com.ashyaddon.events.MoveInputEvent
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
@@ -12,12 +13,13 @@ import com.odtheking.odin.events.MessageEvent
 import com.odtheking.odin.events.PacketEvent
 import com.odtheking.odin.events.core.on
 import com.odtheking.odin.features.Module
-import com.odtheking.odin.utils.sendCommand
 import com.odtheking.odin.utils.skyblock.Island
 import com.odtheking.odin.utils.skyblock.LocationUtils
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket
+import net.minecraft.network.protocol.game.ServerboundChatCommandPacket
+import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket
 
 /** Nebula farms the vampires, we fight the boss and ring Maddox for the next one. */
 object VampireMacro : Module(
@@ -63,6 +65,7 @@ object VampireMacro : Module(
             }
         }
         on<MoveInputEvent> { mc.player?.let { fight.steer(it, input) } }
+        on<MotionEvent.Post> { mc.player?.let { fight.sentMotion(it) } }
         on<MessageEvent.Chat> {
             val line = message.trim()
             when {
@@ -79,7 +82,15 @@ object VampireMacro : Module(
                 is ClientboundSetSubtitleTextPacket -> fight.sawTitle(packet.text().string)
             }
         }
-        on<PacketEvent.Send> { if (state == State.CALLING) call.sawPacket(packet) }
+        on<PacketEvent.Send> {
+            val command = (packet as? ServerboundChatCommandPacket)?.command() ?: (packet as? ServerboundChatCommandSignedPacket)?.command()
+            if (command == NEBULA) {
+                // Nebula takes its command before it gets this far; Hypixel must never see it
+                cancel()
+                nebulaOn = false
+                stop("Nebula didn't take its command, so it was blocked from going to Hypixel")
+            } else if (state == State.CALLING) call.sawPacket(packet)
+        }
         on<WorldChangeEvent> {
             // the command is a toggle, so if Nebula already stopped itself, sending it would start it again
             val farming = nebulaOn
@@ -115,21 +126,21 @@ object VampireMacro : Module(
         fight.reset()
         state = next
         since = System.currentTimeMillis()
-        nebula(next == State.FARMING)
         // Auto-Slayer starts the next quest by itself if it's on
         if (next == State.CALLING) call.start(AUTO_SLAYER_MS)
         ashyMessage(next.says)
+        nebula(next == State.FARMING)
     }
 
     private fun nebula(on: Boolean) {
         if (nebulaOn == on) return
         nebulaOn = on
-        sendCommand(NEBULA)
+        mc.connection?.sendCommand(NEBULA)
     }
 
     private fun stop(why: String) {
         ashyMessage("Vampire Macro stopped: $why.")
-        toggle()
+        if (enabled) toggle()
         config?.save()
     }
 

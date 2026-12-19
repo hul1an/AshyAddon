@@ -19,6 +19,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec2
 import net.minecraft.world.phys.Vec3
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.random.Random
@@ -39,6 +40,7 @@ internal class VampireFight(
     private var left = true
     private var airTicks = 0
     private var escape: Vec3? = null
+    private var otherAim = false
 
     // titles arrive on the network thread
     @Volatile private var pausedUntil = 0L
@@ -69,7 +71,7 @@ internal class VampireFight(
     }
 
     fun tick(self: LocalPlayer, sighting: SlayerBoss.Sighting?) {
-        if (sighting == null || inMania(sighting) || System.currentTimeMillis() < pausedUntil) return letGo()
+        if (sighting == null || otherAim || inMania(sighting) || System.currentTimeMillis() < pausedUntil) return letGo()
         val boss = sighting.body()
         val near = self.level().getEntities(self, boss.boundingBox.inflate(FIGHT_RANGE)) { ours(it, boss) }
         val springs = near.filter { isSpring(it) }
@@ -91,6 +93,11 @@ internal class VampireFight(
         if (airTicks > slamLock() * 20) walkTo(self, escape ?: clearestWay(self).also { escape = it }, 0.5)
         else if (cadavers.isNotEmpty()) walkTo(self, pile(cadavers), 0.4)
         else walkYaw = null
+    }
+
+    /** The server sets you back if you walk by the camera while something else sends it another rotation, so the fight waits for that to end. */
+    fun sentMotion(self: LocalPlayer) {
+        otherAim = abs(RotationUtils.wrapDegrees(self.yRotLast - self.yRot)) > 0.01f || abs(self.xRotLast - self.xRot) > 0.01f
     }
 
     /** Swaps the pressed keys for ones that walk where the fight wants, relative to the camera. */
