@@ -60,6 +60,10 @@ object VampireMacro : Module(
     private val addArea by ActionSetting("Add Area Here", desc = "Saves where you're standing under the name above. The same name again moves it.") { addSpot() }
     private val removeArea by ActionSetting("Remove Picked Area", desc = "Deletes the area picked in Fight Area.") { removeSpot() }
     private val packetLog by BooleanSetting("Packet Log", false, desc = "Writes every boss fight to logs/ashyaddon in your game folder, for tuning the macro. Keeps the last 20.")
+    private val stats = BossStats()
+    private val hud by HUD("Boss Stats", "Boss kills and fails, kills per hour and how long the macro has been on.", example = { with(stats) { example() } }) {
+        with(stats) { draw() }
+    }.apply { value.enabled = true }
     private val spots by MapSetting("Boss Spots", mutableMapOf<String, List<Double>>())
 
     private enum class Tier(private val number: String) {
@@ -114,6 +118,7 @@ object VampireMacro : Module(
         on<TickStartEvent> {
             val self = mc.player ?: return@on
             link = self.connection.connection
+            stats.begin()
             if (LocationUtils.isCurrentArea(Island.Rift)) survival.tick(self)
             survival.log(self)
             if (resendAt > 0 && System.currentTimeMillis() >= resendAt) {
@@ -194,6 +199,7 @@ object VampireMacro : Module(
                 }
                 // Nebula gets us out of jail, and the next quest is called in once it's back
                 line.startsWith("SLAYER QUEST FAILED!") && state != State.CALLING -> {
+                    stats.lost()
                     questStarted = false
                     swapped = false
                     nebulaArrived = nebulaOn
@@ -281,6 +287,7 @@ object VampireMacro : Module(
 
     override fun onEnable() {
         super.onEnable()
+        stats.reset()
         state = State.STARTING
         nebulaOn = false
         resendAt = 0
@@ -366,6 +373,7 @@ object VampireMacro : Module(
 
     private fun go(next: State, says: String = next.says) {
         if (state == State.CALLING) call.finish()
+        if (state == State.FIGHTING && next == State.CALLING) stats.won()
         fight.reset()
         if (next != State.FIGHTING) FightLog.stop(next.name) else if (packetLog) FightLog.start()
         state = next
