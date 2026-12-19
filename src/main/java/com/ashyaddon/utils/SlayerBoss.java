@@ -34,6 +34,7 @@ public final class SlayerBoss {
       "(?<name>[A-Za-z' ]+?)(?: (?<tier>[IVX]+))?:?(?: (?<immune>IMMUNE))? (?<health>[\\d.,]+[kKmMbB]?)(?<hits> Hits)?"
    );
    private static final Pattern SPAWNED_BY = Pattern.compile("Spawned by: (?<name>\\S+)");
+   private static final Pattern OWNED_BOSS = Pattern.compile("(?<name>\\w+)'s? SLAYER BOSS");
    private static final Pattern SPAWNED = Pattern.compile("SLAYER BOSS! The (?<name>[A-Za-z' ]+?) (?<tier>[IVX]+) spawned!");
    private static final long CLAIM_WINDOW = 15000L;
    private static final double CLAIM_RADIUS = 30.0;
@@ -186,8 +187,15 @@ public final class SlayerBoss {
    }
 
    static String parseOwner(String line) {
-      Matcher matcher = SPAWNED_BY.matcher(strip(line));
-      return matcher.find() ? matcher.group("name") : null;
+      String plain = strip(line);
+      Matcher matcher = SPAWNED_BY.matcher(plain);
+      if (matcher.find()) {
+         return matcher.group("name");
+      }
+
+      // how the Bloodfiend's line reads
+      Matcher boss = OWNED_BOSS.matcher(plain);
+      return boss.find() ? boss.group("name") : null;
    }
 
    static int parseTier(String roman) {
@@ -699,7 +707,7 @@ public final class SlayerBoss {
       double health,
       double maxHealth,
       boolean mine,
-      // our name is on its "Spawned by" line; mine can also be a guess
+      // our name is on its owner line; mine can also be a guess
       boolean owned,
       boolean immune,
       SlayerBoss.Attunement attunement,
