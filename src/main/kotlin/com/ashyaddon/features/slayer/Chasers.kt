@@ -67,8 +67,8 @@ internal class Chasers {
     }
 }
 
-private val VAMPIRE = Regex("\\b(Thrall|Fledgling|Splatter|Vampire)\\b", RegexOption.IGNORE_CASE)
+private val VAMPIRE = Regex("\\b(Thrall|Fledgling|Vampire)\\b", RegexOption.IGNORE_CASE)
 
-/** The vampires whose name tags are in [around]. */
+/** The vampires whose name tags are in [around], without Splatters: those are best left alone. */
 internal fun vampires(self: LocalPlayer, around: AABB, boss: Entity?) =
     self.level().getEntities(self, around) { VAMPIRE.containsMatchIn(SlayerBoss.nametagText(it).orEmpty()) }.mapNotNull { bodyUnder(it, boss) }
