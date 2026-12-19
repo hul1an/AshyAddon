@@ -1,5 +1,6 @@
 package com.ashyaddon.features.slayer
 
+import com.ashyaddon.utils.NickLookups
 import com.ashyaddon.utils.SlayerBoss
 import com.ashyaddon.utils.ashyMessage
 import com.odtheking.odin.OdinMod
@@ -9,6 +10,7 @@ import com.odtheking.odin.utils.noControlCodes
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.BlockPos
+import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.*
@@ -119,6 +121,11 @@ internal object FightLog {
             is ClientboundSoundEntityPacket -> write("<SOUND", "${packet.sound.registeredName} pitch ${packet.pitch} volume ${packet.volume} on entity ${packet.id}")
             is ClientboundAddEntityPacket -> Vec3(packet.x, packet.y, packet.z).let {
                 if (near(self, it)) write("<SPAWN", "${BuiltInRegistries.ENTITY_TYPE.getKey(packet.type)} ${packet.id} at ${at(it)}")
+            }
+            // what heads armor stands wear is how the spring and the ichor are told apart
+            is ClientboundSetEquipmentPacket -> for (one in packet.slots) {
+                val textures = one.second.get(DataComponents.PROFILE)?.partialProfile()?.properties()?.get("textures") ?: continue
+                write("<HEAD", "${NickLookups.skinHash(textures)} on ${packet.entity}")
             }
             is ClientboundLevelParticlesPacket -> Vec3(packet.x(), packet.y(), packet.z()).let {
                 if (near(self, it)) particles.computeIfAbsent("${BuiltInRegistries.PARTICLE_TYPE.getKey(packet.particle().type)}") { ConcurrentLinkedQueue() }.add(at(it))
