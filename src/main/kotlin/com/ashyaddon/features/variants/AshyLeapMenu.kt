@@ -1,5 +1,6 @@
 package com.ashyaddon.features.variants
 
+import com.ashyaddon.utils.InvActions
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.utils.ashyMessage
 import com.odtheking.odin.clickgui.settings.RenderableSetting.Companion.withDependency
@@ -37,7 +38,7 @@ object AshyLeapMenu : Module(
     private val inCoreClass by SelectorSetting("In Core Class", Leap.ARCHER, desc = "Who you leap to from the fourth section.").withDependency { inCore }
 
     private const val CLICK_GAP_MS = 500L
-    private const val MENU_WAIT_TICKS = 20
+    private const val MENU_WAIT_TICKS = 30
     private var lastClickMs = 0L
     private var pendingName: String? = null
     private var waited = 0
@@ -50,6 +51,7 @@ object AshyLeapMenu : Module(
                 val screen = mc.gui.screen() as? AbstractContainerScreen<*> ?: return@on
                 if (screen.title.string !in setOf("Spirit Leap", "Teleport to Player")) return@on
                 val slot = screen.menu.slots.subList(11, 16).firstOrNull { it.item.hoverName.string.substringAfter(' ').equals(name, true) } ?: return@on
+                if (!InvActions.ready(100, 100)) return@on
                 self.clickSlot(slot.index)
                 pendingName = null
                 return@on

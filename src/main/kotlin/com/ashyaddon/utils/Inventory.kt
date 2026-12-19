@@ -5,6 +5,7 @@ import com.odtheking.odin.OdinMod.mc
 import com.odtheking.odin.utils.itemId
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.Container
@@ -17,6 +18,7 @@ import kotlin.random.Random
 object InvActions {
     private var nextAt = 0L
     private var titled = -1
+    private var seen: Screen? = null
     private var title = ""
 
     // Hypixel menus that open as chests but must never be looted or sorted.
@@ -25,7 +27,15 @@ object InvActions {
         "profile", "recipe", "collection", "skyblock", "craft", "anvil", "enchant", "reforge", "salvage", "sack"
     )
 
-    fun ready() = System.currentTimeMillis() >= nextAt
+    /** Also waits a moment after a new screen opens, so nothing is clicked the tick a menu appears. */
+    fun ready(openDelayMs: Int = 250, randomMs: Int = 220): Boolean {
+        val screen = mc.gui.screen()
+        if (screen != null && screen !== seen) {
+            seen = screen
+            mark(openDelayMs, randomMs)
+        }
+        return System.currentTimeMillis() >= nextAt
+    }
 
     /** Next click no sooner than [delayMs], plus up to [randomMs] of jitter. */
     fun mark(delayMs: Int, randomMs: Int) {
@@ -70,6 +80,14 @@ object InvActions {
 }
 
 object Hotbar {
+    /** Every slot change goes through here, so [ClickGuard] keeps clicks out of the same tick. */
+    fun select(slot: Int) {
+        val inventory = mc.player?.inventory ?: return
+        if (inventory.selectedSlot == slot) return
+        inventory.selectedSlot = slot
+        ClickGuard.slotChanged()
+    }
+
     fun slotOfId(self: LocalPlayer, id: String): Int? =
         (0..8).firstOrNull { self.inventory.getItem(it).itemId == id }
 

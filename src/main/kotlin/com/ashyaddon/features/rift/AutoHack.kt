@@ -53,6 +53,7 @@ object AutoHack : Module(
     private var menuId = Int.MIN_VALUE
     private val firstLook = arrayOfNulls<Any>(5)
     private val clickedAt = LongArray(5) { Long.MIN_VALUE / 2 }
+    private var lastClick = -1L
     private var pickedFor = Int.MIN_VALUE
     private val done = HashSet<String>()
 
@@ -99,7 +100,7 @@ object AutoHack : Module(
             firstLook.fill(null)
             clickedAt.fill(Long.MIN_VALUE / 2)
         }
-        if (menu.slots.size < 90) return
+        if (menu.slots.size < 90 || lastClick == tick || !InvActions.ready(150, 100)) return
         for (row in 0 until 5) {
             val target = menu.getSlot(2 + row).item
             if (target.isEmpty) continue
@@ -111,12 +112,14 @@ object AutoHack : Module(
             if (want >= 0 && want == number(menu.getSlot(slot).item)) {
                 InvActions.click(menu.containerId, slot, 0, ContainerInput.PICKUP)
                 clickedAt[row] = tick
+                lastClick = tick
+                return
             }
         }
     }
 
     private fun pick(menu: ChestMenu) {
-        if (menu.containerId == pickedFor) return
+        if (menu.containerId == pickedFor || !InvActions.ready()) return
         val colour = nearest()?.colour?.lowercase()
         pickedFor = menu.containerId
         if (colour == null) return
