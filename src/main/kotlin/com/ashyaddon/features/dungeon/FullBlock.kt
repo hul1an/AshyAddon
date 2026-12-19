@@ -1,14 +1,14 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import net.minecraft.core.BlockPos
 
 /** Read by the lever and button shape hooks in BlockStateBaseMixin. */
 object FullBlock : Module(
     name = "(A) Full Block",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Gives levers and buttons a full block hitbox."
 ) {
     private val lever by BooleanSetting("Lever", true, desc = "Gives levers a full block hitbox so they're easier to click.")

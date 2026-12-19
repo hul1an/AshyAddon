@@ -1,5 +1,6 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
 import com.ashyaddon.utils.SpiritLeap
@@ -9,7 +10,6 @@ import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
 import com.odtheking.odin.events.MessageEvent
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.features.impl.dungeon.map.DungeonScan
 import com.odtheking.odin.features.impl.dungeon.map.tile.DoorType
@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3
 
 object AutoLeap : Module(
     name = "(A) Auto Leap",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Leaps for you on an energy crystal pickup, a wither door opening, Simon Says or the fourth device."
 ) {
     private enum class Leap(private val label: String, val clazz: DungeonClass) {

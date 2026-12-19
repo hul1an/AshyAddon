@@ -1,11 +1,11 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.ashyaddon.events.WorldChangeEvent
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
 import com.odtheking.odin.events.MessageEvent
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.Color
 import com.odtheking.odin.utils.handlers.ServerTick
@@ -17,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 /** F7 phase times from server ticks next to the wall clock, so lag spikes show as the gap between the two. */
 object TrueSplits : Module(
     name = "(A) True Splits",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Real F7 phase times based on server ticks and not the wall clock."
 ) {
     private enum class Separator { Arrow, Space }

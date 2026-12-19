@@ -1,12 +1,12 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.ashyaddon.utils.ScoreboardUtils
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.ColorSetting
 import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
 import com.odtheking.odin.events.RenderExtractEvent
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.features.impl.dungeon.map.DungeonScan
 import com.odtheking.odin.features.impl.dungeon.map.tile.DoorType
@@ -21,7 +21,7 @@ import net.minecraft.world.phys.AABB
 
 object DungeonDoors : Module(
     name = "(A) Dungeon Doors",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Boxes the shut wither and blood doors, green once you hold their key."
 ) {
     private enum class Mode(private val label: String) {

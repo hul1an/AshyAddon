@@ -1,12 +1,12 @@
 package com.ashyaddon.features.variants
 
+import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.utils.ashyMessage
 import com.odtheking.odin.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.clickSlot
 import com.odtheking.odin.utils.noControlCodes
@@ -18,7 +18,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 /** Left click your leap in a P3 section and it opens the menu and leaps to the class you set for that section. */
 object AshyLeapMenu : Module(
     name = "(A) Leap Menu",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Left click your Spirit Leap in each P3 section to leap straight to a chosen class."
 ) {
     private enum class Leap(private val label: String, val clazz: DungeonClass) {

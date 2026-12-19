@@ -1,11 +1,11 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.ashyaddon.events.WorldChangeEvent
 import com.ashyaddon.utils.ServerClock
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.events.PacketEvent
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.skyblock.dungeon.DungeonUtils
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket
@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTimePacket
 /** Dead teammates revive on a 40 tick cycle that lines up with the server's game time. */
 object DeathTickTimer : Module(
     name = "(A) Death Tick Timer",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Counts down to the next death tick while clearing a dungeon."
 ) {
     private val inTicks by BooleanSetting("Display In Ticks", false, desc = "Shows the countdown in ticks instead of seconds.")

@@ -1,7 +1,7 @@
 package com.ashyaddon.features.variants
 
+import com.ashyaddon.Categories
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.features.impl.dungeon.map.DungeonScan
 import com.odtheking.odin.features.impl.dungeon.map.tile.DungeonRoom
@@ -12,7 +12,7 @@ import com.odtheking.odin.features.impl.dungeon.map.tile.DungeonRoom
  */
 object AshyDungeonMap : Module(
     name = "(A) Dungeon Map",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Shows rooms nobody has opened yet on Odin's Dungeon Map."
 ) {
     private val roomColours by BooleanSetting("Room Colours", true, desc = "Colours unopened rooms by their type. Off, they show in the Pending Room colour.")

@@ -1,5 +1,6 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.ashyaddon.utils.ClickGuard
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
@@ -12,7 +13,6 @@ import com.odtheking.odin.clickgui.settings.impl.NumberSetting
 import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
 import com.odtheking.odin.clickgui.settings.impl.StringSetting
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.noControlCodes
 import com.odtheking.odin.utils.skyblock.dungeon.DungeonUtils
@@ -32,7 +32,7 @@ import kotlin.math.ceil
 
 object SecretAura : Module(
     name = "(A) Secret Aura",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Clicks chests, levers and essence heads for you in dungeons."
 ) {
     private enum class Mode(private val label: String) {

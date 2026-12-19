@@ -1,5 +1,6 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
 import com.ashyaddon.utils.RotationUtils
@@ -11,7 +12,6 @@ import com.odtheking.odin.clickgui.settings.impl.NumberSetting
 import com.odtheking.odin.events.MessageEvent
 import com.odtheking.odin.events.RenderExtractEvent
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.Color
 import com.odtheking.odin.utils.alert
@@ -40,7 +40,7 @@ import net.minecraft.world.item.component.SwingAnimation
 
 object BloodCamp : Module(
     name = "(A) Blood Camp",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Aims at the blood mobs as they land and kills them once the Watcher lets them move."
 ) {
     private val targetEsp by BooleanSetting("Blood Target ESP", true, desc = "Highlights the blood mobs as they spawn.")

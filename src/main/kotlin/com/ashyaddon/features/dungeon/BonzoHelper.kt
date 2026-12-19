@@ -1,5 +1,6 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.ashyaddon.events.MoveInputEvent
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
@@ -8,7 +9,6 @@ import com.odtheking.odin.clickgui.settings.impl.NumberSetting
 import com.odtheking.odin.events.core.on
 import com.odtheking.odin.events.core.onReceive
 import com.odtheking.odin.events.core.onSend
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket
@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
 /** Freezes you after a Bonzo's Staff shot until its knockback lands, so the launch always goes the same way. */
 object BonzoHelper : Module(
     name = "(A) Bonzo Helper",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Freezes you after using the Bonzo's Staff so the launch is consistent."
 ) {
     private val delay by NumberSetting("Freeze Delay", 0, 0..5, 1, desc = "Ticks you keep moving after the shot before you freeze. 0 freezes right away.", unit = "t")

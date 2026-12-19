@@ -21,13 +21,6 @@ import com.ashyaddon.features.dungeon.AutoLeap
 import com.ashyaddon.features.dungeon.BloodCamp
 import com.ashyaddon.features.dungeon.DungeonDoors
 import com.ashyaddon.features.dungeon.SecretAura
-import com.ashyaddon.features.housing.AntiKnockback
-import com.ashyaddon.features.housing.CheatDetector
-import com.ashyaddon.features.housing.Fly
-import com.ashyaddon.features.housing.HClip
-import com.ashyaddon.features.housing.Reach
-import com.ashyaddon.features.housing.Speed
-import com.ashyaddon.features.housing.VClip
 import com.ashyaddon.features.macros.AutoChest
 import com.ashyaddon.features.macros.AutoExperiment
 import com.ashyaddon.features.macros.AutoHarp
@@ -121,8 +114,6 @@ import com.odtheking.odin.features.impl.boss.ArrowAlign
 import com.odtheking.odin.features.impl.boss.ArrowsDevice
 import com.odtheking.odin.features.impl.boss.SimonSays
 import com.odtheking.odin.features.impl.boss.TerminalSolver
-import com.odtheking.odin.features.impl.dungeon.LeapMenu
-import com.odtheking.odin.features.impl.dungeon.map.DungeonMap
 import com.odtheking.odin.features.impl.render.Camera
 import net.fabricmc.api.ClientModInitializer
 
@@ -134,15 +125,12 @@ object AshyAddon : ClientModInitializer {
         AshyArrowsDevice to ArrowsDevice,
         AshySimonSays to SimonSays,
         AshyTerminalSolver to TerminalSolver,
-        AshyLeapMenu to LeapMenu,
-        AshyCamera to Camera,
-        AshyDungeonMap to DungeonMap
+        AshyCamera to Camera
     )
 
     private val modules: List<Module> = listOf(
         AimAssist, AntiFireball, AutoBandage, JumpReset, WTap, AutoClicker, Backtrack,
-        AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, TerminalAura, WitherAimbot, TrueSplits, AutoP5, AutoLeap, BloodCamp, DungeonDoors, SecretAura,
-        AntiKnockback, CheatDetector, HClip, VClip, Fly, Speed, Reach,
+        AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, TerminalAura, WitherAimbot, TrueSplits, AutoP5, AutoLeap, BloodCamp, DungeonDoors, SecretAura, AshyDungeonMap, AshyLeapMenu,
         AutoChest, AutoExperiment, CommandShortcuts, KeybindShortcuts, SlotLock, AutoHarp, AutoJacobus, AutoSell, ChestStealer, CrownValue, HealSlots, InventoryCleaner, InventorySorter,
         Alerts, AntiBot, AntiNicker, AntiSwap, Privacy, ConfigProfiles, AutoTool, ConfigingBlocks, FastPlace, FunnyChat, GhostBlocksModule, PvpAutoplay, SpeedMine,
         Bunnyhop, FullStop, InventoryWalk, KeepSprint, MoveFixModule, NoPushOutOfBlocks, SafeWalk, Stasis, Timer, Velocity,

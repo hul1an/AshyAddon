@@ -1,5 +1,6 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
 import com.ashyaddon.utils.RotationUtils
@@ -14,7 +15,6 @@ import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
 import com.odtheking.odin.events.MessageEvent
 import com.odtheking.odin.events.core.on
 import com.odtheking.odin.events.core.onReceive
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.noControlCodes
 import net.minecraft.core.particles.ParticleTypes
@@ -33,7 +33,7 @@ import kotlin.math.hypot
  */
 object AutoP5 : Module(
     name = "(A) Auto P5",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Runs around and debuffs the dragons in P5."
 ) {
     private enum class HealerTeam { Arch, Bers }

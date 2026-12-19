@@ -1,5 +1,6 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
 import com.odtheking.odin.clickgui.settings.RenderableSetting.Companion.withDependency
@@ -8,7 +9,6 @@ import com.odtheking.odin.clickgui.settings.impl.ColorSetting
 import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
 import com.odtheking.odin.events.RenderExtractEvent
 import com.odtheking.odin.events.core.on
-import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.Color
 import com.odtheking.odin.utils.render.BoxStyle
@@ -23,7 +23,7 @@ import net.minecraft.world.phys.AABB
 
 object DungeonEsp : Module(
     name = "(A) Dungeon ESP",
-    category = Category.DUNGEON,
+    category = Categories.ASHY_DUNGEON,
     description = "Boxes starred mobs, keys, bats and the active wither boss in dungeons."
 ) {
     private val throughWalls by BooleanSetting("Through Walls", true, desc = "Shows these boxes through walls.")
