@@ -13,6 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerMixin {
 
+    // here and not in KeyboardInput, since other mods can give the player an input of their own
+    @Inject(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/ClientInput;tick()V", shift = At.Shift.AFTER))
+    private void ashy$input(CallbackInfo ci) {
+        AshyEvents.input(((LocalPlayer) (Object) this).input);
+    }
+
     @Inject(method = "sendPosition", at = @At("HEAD"), cancellable = true)
     private void ashy$preMotion(CallbackInfo ci) {
         if (AshyEvents.preMotion()) ci.cancel();

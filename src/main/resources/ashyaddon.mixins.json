@@ -30,7 +30,6 @@
     "GameRendererMixin",
     "GuiMixin",
     "KeyboardHandlerMixin",
-    "KeyboardInputMixin",
     "LivingEntityMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",

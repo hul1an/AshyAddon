@@ -796,7 +796,7 @@ object TickBlink {
 
     private fun impulse(positive: Boolean, negative: Boolean) = if (positive == negative) 0f else if (positive) 1f else -1f
 
-    private class DashInput(real: ClientInput) : ClientInput() {
+    internal class DashInput(real: ClientInput) : ClientInput() {
         private var next: Input? = null
         private var nextVector = Vec2.ZERO
 

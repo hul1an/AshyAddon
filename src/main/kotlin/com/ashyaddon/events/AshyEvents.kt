@@ -1,6 +1,7 @@
 package com.ashyaddon.events
 
 import com.ashyaddon.utils.MoveFix
+import com.ashyaddon.utils.blink.TickBlink
 import com.odtheking.odin.OdinMod.mc
 import com.odtheking.odin.events.core.CancellableEvent
 import com.odtheking.odin.events.core.Event
@@ -54,6 +55,8 @@ object AshyEvents {
 
     @JvmStatic
     fun input(input: ClientInput) {
+        // a dash replays keys that already went through here
+        if (input is TickBlink.DashInput) return
         MoveInputEvent(input).postAndCatch()
         MoveFix.apply(input)
     }
