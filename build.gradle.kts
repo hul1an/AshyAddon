@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("net.fabricmc.fabric-loom")
     kotlin("jvm")
+    kotlin("plugin.compose")
 }
 
 group = property("maven_group") as String
@@ -26,6 +27,8 @@ dependencies {
 
     implementation("com.github.stivais:Commodore:${property("commodore_version")}")
     implementation("com.github.odtheking:Odin:${property("odin_commit")}")
+    // the version that Odin commit uses; Odin ships it, so it stays out of our jar
+    compileOnly("androidx.compose.runtime:runtime-desktop:1.10.0")
 }
 
 loom {
