@@ -4,6 +4,7 @@ import com.ashyaddon.events.AshyEvents
 import com.ashyaddon.features.combat.AimAssist
 import com.ashyaddon.features.combat.AntiFireball
 import com.ashyaddon.features.combat.AutoClicker
+import com.ashyaddon.features.combat.Backtrack
 import com.ashyaddon.features.dungeon.AutoClose
 import com.ashyaddon.features.dungeon.AutoLeap
 import com.ashyaddon.features.dungeon.AutoP5
@@ -119,7 +120,7 @@ object AshyAddon : ClientModInitializer {
     val config by lazy { ModuleConfig(CONFIG_NAME) }
 
     val features: List<Module> = listOf(
-        AimAssist, AntiFireball, AutoBandage, AutoClicker,
+        AimAssist, AntiFireball, AutoBandage, AutoClicker, Backtrack,
         AutoClose, BonzoHelper, DeathTickTimer, DungeonEsp, FullBlock, StormBow, WitherAimbot, TrueSplits, AutoP5, AutoLeap, DungeonDoors, SecretAura, AshyDungeonMap, AshyLeapMenu,
         AutoChest, CommandShortcuts, KeybindShortcuts, SlotLock, ChestStealer, CrownValue, HealSlots, InventoryCleaner, InventorySorter,
         Alerts, AntiBot, AntiNicker, AntiSwap, Privacy, ConfigProfiles, FunnyChat, GhostBlocksModule,

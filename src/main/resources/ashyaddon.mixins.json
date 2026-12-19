@@ -16,6 +16,7 @@
     "CameraMixin",
     "ChatComponentAccessor",
     "ChatComponentMixin",
+    "ClientboundMoveEntityPacketAccessor",
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "ColorSettingAccessor",
