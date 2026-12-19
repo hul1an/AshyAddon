@@ -42,6 +42,9 @@ class SmoothAim(private val time: () -> Double) {
     private var heading: Float? = null
     private var lastNanos = 0L
 
+    /** A pitch to flick to whatever else it's following, like for a look straight up. */
+    var tilt: Float? = null
+
     fun at(entity: Entity) {
         target = entity
         spot = null
@@ -75,10 +78,12 @@ class SmoothAim(private val time: () -> Double) {
         lastNanos = now
         val error = target?.let { toTarget(self, it.getPosition(partialTick), it.bbWidth, it.bbHeight, partialTick, it is ArmorStand) }
             ?: spot?.let { toTarget(self, it, 0.6f, 1.8f, partialTick) }
-            ?: heading?.let { doubleArrayOf(RotationUtils.wrapDegrees(it - self.yRot).toDouble(), (WALK_PITCH - self.xRot).toDouble()) } ?: return
+            ?: heading?.let { doubleArrayOf(RotationUtils.wrapDegrees(it - self.yRot).toDouble(), (WALK_PITCH - self.xRot).toDouble()) }
+            ?: if (tilt != null) doubleArrayOf(0.0, 0.0) else return
         val mouseStep = RotationUtils.gcd().toDouble()
         val turnYaw = yaw.step(error[0], seconds, time(), mouseStep)
-        val turnPitch = pitch.step(error[1], seconds, time(), mouseStep)
+        val tilt = tilt
+        val turnPitch = if (tilt == null) pitch.step(error[1], seconds, time(), mouseStep) else pitch.step((tilt - self.xRot).toDouble(), seconds, TILT_TIME, mouseStep)
         // what the mouse calls; it scales by 0.15
         if (turnYaw != 0.0 || turnPitch != 0.0) self.turn(turnYaw / 0.15, turnPitch / 0.15)
     }
@@ -101,5 +106,6 @@ class SmoothAim(private val time: () -> Double) {
     private companion object {
         const val MAX_SPEED = 600.0
         const val WALK_PITCH = 12f
+        const val TILT_TIME = 0.1
     }
 }

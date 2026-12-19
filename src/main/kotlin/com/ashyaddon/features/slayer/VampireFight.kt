@@ -17,11 +17,14 @@ import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.random.Random
 
-/** Walks, aims and clicks through a tier IV Bloodfiend, letting go for Mania and Impel. */
+/** Walks, aims and clicks through a Bloodfiend, letting go for Mania and Impel if something else does those. */
 internal class VampireFight(
+    private val timers: BossTimers,
     private val cps: () -> Double,
     private val aimSpeed: () -> Double,
     phaseSkip: () -> Double,
+    private val autoMania: () -> Boolean,
+    private val autoImpel: () -> Boolean,
     private val handsFull: () -> Boolean
 ) {
     private val aim = SmoothAim { 6 / aimSpeed() }
@@ -35,6 +38,8 @@ internal class VampireFight(
 
     private val watch = BossWatch(phaseSkip)
     private val chasers = Chasers()
+    private val plan = ManiaPlan(timers)
+    private val impel = Impel(aim, handsFull)
     private var escape: Vec3? = null
 
     private val unreachable = HashSet<Int>()
@@ -45,6 +50,7 @@ internal class VampireFight(
         walker.reset()
         held = null
         watch.reset()
+        plan.reset()
         chasers.reset()
         escape = null
         unreachable.clear()
@@ -53,6 +59,7 @@ internal class VampireFight(
     fun letGo() {
         walker.stop()
         aim.stop()
+        impel.drop()
     }
 
     fun frame(self: LocalPlayer, partialTick: Float) = aim.frame(self, partialTick)
@@ -61,20 +68,60 @@ internal class VampireFight(
         watch.tick(self, sighting)
         chasers.tick(self, sighting?.body())
         val landing = watch.landing
-        if (landing == null || otherAim || watch.mania || impelled()) return letGo()
+        if (otherAim || watch.mania && !autoMania() || impelled() && !autoImpel()) return letGo()
+        if (autoImpel()) {
+            val now = System.currentTimeMillis()
+            val far = landing?.let { flat(it, self.position()) } ?: 0.0
+            impel.tick(self, plan.spare) { from, to -> timers.noClaws(now, from, to, far) }
+        }
+        if (landing == null) {
+            walker.stop()
+            return aim.stop()
+        }
+        if (watch.mania) return mania(self, landing)
+        plan.reset()
         val chaser = chasers.nearest
         // knockback costs more than anything else going on, and it's only one hit
-        if (chaser == null && watch.springs.isNotEmpty()) return engage(self, watch.springs, true)
+        val ichor = watch.ichors.firstOrNull()
+        if (chaser == null && watch.springs.isNotEmpty() && (ichor == null || watch.left(ichor) > ICHOR_FIRST)) return engage(self, watch.springs, true)
         val living = watch.clotgoyles
         val body = sighting?.body()
-        val place = standAt(self)
-        if (place != null) walker.walk(self, place, 0.4) else if (watch.slamming) walker.stop()
+        val place = standAt(self) ?: if (ichor != null && !watch.slamming) behind(self, ichor, landing) else null
+        if (place != null) walker.walk(self, place, 0.4, true) else if (watch.slamming) walker.stop()
         when {
             chaser != null -> engage(self, listOf(chaser), false, walk = place == null && !watch.slamming)
             living.isNotEmpty() -> engage(self, living, false, walk = place == null)
             watch.standing && body != null -> engage(self, listOf(body), false, walk = place == null)
             else -> await(self, landing, walk = place == null && !watch.slamming)
         }
+    }
+
+    /** He can't be hurt, so it's all about where we are; whatever else comes near still gets hit. */
+    private fun mania(self: LocalPlayer, boss: Vec3) {
+        val ichor = watch.ichors.firstOrNull()
+        plan.tick(self, boss, ichor?.position(), ichor?.let { ICHOR_WORTH + (25 - watch.left(it)) } ?: 0.0, watch.springs.map { it.position() })
+        val spot = plan.spot
+        // stops early by as far as it slides
+        val slide = if (self.onGround()) self.deltaMovement.scale(SLIDE) else Vec3.ZERO
+        if (spot == null || flat(self.position().add(slide.x, 0.0, slide.z), spot) < 0.25) walker.stop() else walker.walk(self, spot, 0.15)
+
+        val run = plan.heading
+        val near = (watch.springs + listOfNotNull(chasers.nearest) + watch.clotgoyles).firstOrNull { self.eyePosition.distanceTo(RotationUtils.closestPoint(it.boundingBox, self.eyePosition)) <= SWING_RANGE }
+        when {
+            run != null -> aim.along(run)
+            near != null -> engage(self, listOf(near), near in watch.springs, walk = false)
+            spot != null && flat(self.position(), spot) > 2.5 -> walker.yaw?.let { aim.along(it) }
+            else -> aim.at(boss)
+        }
+    }
+
+    /** With the ichor between him and us, so the claws he throws at us go through it. */
+    private fun behind(self: LocalPlayer, ichor: Entity, boss: Vec3): Vec3? {
+        val ground = Ground(self.level())
+        // its head is what shows, the rest is in the floor
+        val at = ground.below(ichor.eyePosition)
+        val line = (if (flat(at, boss) > 1.0) at.subtract(boss) else self.position().subtract(boss)).multiply(1.0, 0.0, 1.0).normalize()
+        return listOf(0.5, 0.0).map { at.add(line.scale(it)) }.firstOrNull { !ground.stand(it.x, it.z, it.y - 1, it.y + Ground.STEP).isNaN() }
     }
 
     /** Where to be while he's up for Stonewrath, or null to go by the target. He aims at us, so it's on the skulls until he locks on, then out. */
@@ -113,7 +160,10 @@ internal class VampireFight(
         otherAim = abs(RotationUtils.wrapDegrees(self.yRotLast - self.yRot)) > 0.01f || abs(self.xRotLast - self.xRot) > 0.01f
     }
 
-    fun steer(self: LocalPlayer, input: ClientInput) = walker.steer(self, input)
+    fun steer(self: LocalPlayer, input: ClientInput) {
+        walker.steer(self, input)
+        impel.steer(input)
+    }
 
     /** Goes to [spot] and kills the vampires around it as they come; true once we're there. */
     fun hunt(self: LocalPlayer, spot: Vec3): Boolean {
@@ -152,7 +202,7 @@ internal class VampireFight(
 
     private fun swing(bothButtons: Boolean) {
         val now = System.currentTimeMillis()
-        if (now < nextClick || handsFull()) return
+        if (now < nextClick || handsFull() || impel.looking) return
         KeyMapping.click(if (left || !bothButtons) mc.options.keyAttack.key else mc.options.keyUse.key)
         left = !left
         (mc.hitResult as? EntityHitResult)?.entity?.let { chasers.hit(it) }
@@ -198,6 +248,10 @@ internal class VampireFight(
     }
 
     private companion object {
+        // seconds an ichor has left when it goes before a spring, and the hearts breaking one is worth to begin with
+        const val ICHOR_FIRST = 12.0
+        const val ICHOR_WORTH = 8.0
+        const val SLIDE = 2.2
         const val PLAYER_WIDTH = 0.6
         const val PLAYER_HEIGHT = 1.8
         const val SLAM_WALK = 10.0

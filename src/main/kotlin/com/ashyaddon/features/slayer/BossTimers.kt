@@ -2,6 +2,7 @@ package com.ashyaddon.features.slayer
 
 import com.ashyaddon.utils.SlayerBoss
 import com.odtheking.odin.OdinMod.mc
+import com.odtheking.odin.utils.ServerUtils
 import com.odtheking.odin.utils.noControlCodes
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.BlockPos
@@ -42,9 +43,47 @@ internal class BossTimers {
     private var tier = 4
     private var orderAt = 0L
     private var outsideSince = 0L
-    // how long after its countdown a hit shows up, learned from the damage lines
-    private var clawsLate = 100L
+    // how much later a hit shows up than it should, learned from the damage lines
+    private var clawsLate = 0L
     private var pulseLate = 300L
+
+    /** Chance of the next claws catching us, less than 1 when we'll be out of their way. */
+    var clawChance = 1.0
+    // when a pulse lands by the rings themselves, and whether its ring is up already
+    private var pulseAt = 0L
+    private var ringUp = true
+
+    val maniaEnds get() = mania.endsAt
+    val clawHearts get() = CLAWS[tier]
+    val pulseHearts get() = PULSE[tier]
+    /** What he takes passively until the next chance to heal. */
+    val drain get() = if (!fighting) 0.0 else if (tier == 5) 3.0 else 1.5
+
+    fun pulseSeen(at: Long, known: Boolean) {
+        pulseAt = at
+        ringUp = known
+    }
+
+    fun nextPulse(now: Long) = pulses().firstOrNull { it > now } ?: now
+
+    fun walkSpeed(self: LocalPlayer) = self.getAttributeValue(Attributes.MOVEMENT_SPEED) * BLOCKS_PER_SPEED
+
+    /** When the countdown of the claws that are coming or still flying runs out, 0 if there haven't been any. */
+    private fun clawsEnd(now: Long) = if (claws.endsAt == 0L || now < claws.endsAt + CLAWS_FLY_MS) claws.endsAt else claws.endsAt + CLAWS_EVERY_MS
+
+    /** When he takes aim, going by where we are on our side: the line doesn't change after that. 0 for no claws. */
+    fun clawAim(now: Long) = clawsEnd(now).let { if (it == 0L) 0 else it - AIM_MS - ping }
+
+    /** When the server checks if they hit us, going by where we are on our side, [far] blocks from him. */
+    fun clawCheck(now: Long, far: Double) = clawsEnd(now) + flight(far) - ping
+
+    /** No claws to be caught by between two times. */
+    fun noClaws(now: Long, from: Long, to: Long, far: Double) = clawAim(now).let { it == 0L || to < it - 150 || from > clawCheck(now, far) + ping + 50 }
+
+    /** How long after the countdown they've flown [far] blocks. */
+    private fun flight(far: Double) = (far / CLAWS_SPEED * 1000).toLong() - LAUNCH_MS
+
+    private fun clawsLand(self: LocalPlayer) = claws.endsAt + flight(at?.let { flat(it, self.position()) } ?: 0.0) + clawsLate
 
     /** What's written over him and where, for the fight log. */
     var text = ""
@@ -88,10 +127,10 @@ internal class BossTimers {
         val hits = ArrayList<Hit>()
         val clawHits = ArrayList<Long>()
         if (claws.endsAt > 0) {
-            val last = claws.endsAt + clawsLate
+            val last = clawsLand(self)
             if (last > now) {
                 clawHits.add(last)
-                hits.add(Hit("Twinclaws", last, CLAWS[tier], 1.0))
+                hits.add(Hit("Twinclaws", last, CLAWS[tier], clawChance))
             }
             // the next one isn't up yet; it can come late but shows its countdown first
             val next = last + CLAWS_EVERY_MS
@@ -100,14 +139,14 @@ internal class BossTimers {
                 hits.add(Hit("next Twinclaws", clawHits.last(), CLAWS[tier], 0.9))
             } else if (claws.running) hits.add(Hit("next Twinclaws", next, CLAWS[tier], 0.9))
         }
-        val speed = self.getAttributeValue(Attributes.MOVEMENT_SPEED) * BLOCKS_PER_SPEED
+        val speed = walkSpeed(self)
         if (mania.running) {
             val pulses = pulses().filter { it > now }
             for ((i, at) in pulses.withIndex()) {
-                val ring = if (i == 0) late(timeToRing(self, speed), at - now - ping) else NEXT_RING
+                val ring = if (i == 0 && ringUp) late(timeToRing(self, speed), at - now - ping) else NEXT_RING
                 val claw = clawHits.firstOrNull { at - it in 0..KNOCK_MS }
                 // the ring for a later pulse isn't there yet
-                val knocked = if (claw == null) 0.0 else if (i > 0) KNOCKED_OFF else late(backToRing(self, boss.position(), speed), at - claw - ping)
+                val knocked = if (claw == null) 0.0 else clawChance * if (i > 0 || !ringUp) KNOCKED_OFF else late(backToRing(self, boss.position(), speed), at - claw - ping)
                 hits.add(Hit("Mania", at, PULSE[tier], maxOf(ring, knocked, 0.05)))
             }
         }
@@ -119,7 +158,7 @@ internal class BossTimers {
         if (orderAt > 0) {
             val at = orderAt + ORDER_MS
             // it's usually done well before this
-            if (at > now) hits.add(Hit("Impel", at, ORDER[tier], if (at - now < ORDER_LATE_MS + ping) 0.8 else 0.05))
+            if (at > now) hits.add(Hit("Impel", at, ORDER[tier], if (at - now < ORDER_LATE_MS + ping) 0.8 else 0.02))
         }
         if (outsideSince > 0) {
             val first = outsideSince + ((now - outsideSince) / 1000 + 1) * 1000
@@ -129,10 +168,10 @@ internal class BossTimers {
     }
 
     /** "Took 6❤ from Mania!" says exactly when it hit, so the next ones are timed by it. */
-    fun tookHit(hearts: Double, what: String, now: Long) {
+    fun tookHit(self: LocalPlayer, hearts: Double, what: String, now: Long) {
         when (what) {
             "Twinclaws" -> {
-                val off = now - claws.endsAt - clawsLate
+                val off = now - clawsLand(self)
                 if (abs(off) < LEARN_MS) clawsLate += off / 3
             }
             // standing outside the circle says the same, for less
@@ -146,13 +185,17 @@ internal class BossTimers {
     /** For the log: where the last countdowns say we are. */
     fun state(self: LocalPlayer, now: Long): String {
         val pulse = if (mania.running) ", nearest pulse ${pulses().map { it - now }.minBy { abs(it) }}ms, ring ${timeToRing(self, 5.0).toInt()}ms away" else ""
-        return "T$tier, Twinclaws ${claws.endsAt + clawsLate - now}ms$pulse, late by $clawsLate/$pulseLate"
+        return "T$tier, Twinclaws ${clawsLand(self) - now}ms$pulse, late by $clawsLate/$pulseLate"
     }
 
-    private fun pulses() = (1..PULSES).map { mania.endsAt - MANIA_MS + it * PULSE_EVERY_MS + pulseLate }
+    private fun pulses(): List<Long> {
+        val start = mania.endsAt - MANIA_MS
+        if (pulseAt in start..mania.endsAt + PULSE_EVERY_MS) return (-PULSES..PULSES).map { pulseAt + it * PULSE_EVERY_MS }.filter { it in start + 2000..mania.endsAt + 1000 }
+        return (1..PULSES).map { start + it * PULSE_EVERY_MS + pulseLate }
+    }
 
     /** Chance of still being in it when we need [need] ms to get clear and have [left]. */
-    private fun late(need: Double, left: Long) = if (need <= 0) 0.0 else ((need - left + 300) / 600).coerceIn(0.0, 1.0)
+    fun late(need: Double, left: Long) = if (need <= 0) 0.0 else ((need - left + 300) / 600).coerceIn(0.0, 1.0)
 
     /** Milliseconds until we could stand on the safe ring, which is green terracotta; 0 when we're on it. */
     private fun timeToRing(self: LocalPlayer, speed: Double): Double {
@@ -194,43 +237,52 @@ internal class BossTimers {
         }
     }
 
-    private companion object {
+    companion object {
         // hearts by tier, from the wiki and the fight's own damage lines
-        val CLAWS = doubleArrayOf(0.0, 0.0, 3.0, 5.0, 6.0, 8.0)
-        val PULSE = doubleArrayOf(0.0, 2.0, 3.0, 5.0, 6.0, 15.0)
-        val OUTSIDE = doubleArrayOf(0.0, 3.0, 3.0, 3.0, 3.0, 6.0)
-        val ORDER = doubleArrayOf(0.0, 0.0, 0.0, 4.0, 5.0, 20.0)
-        const val SLAM = 5.0
+        private val CLAWS = doubleArrayOf(0.0, 0.0, 3.0, 5.0, 6.0, 8.0)
+        private val PULSE = doubleArrayOf(0.0, 2.0, 3.0, 5.0, 6.0, 15.0)
+        private val OUTSIDE = doubleArrayOf(0.0, 3.0, 3.0, 3.0, 3.0, 6.0)
+        private val ORDER = doubleArrayOf(0.0, 0.0, 0.0, 4.0, 5.0, 20.0)
+        private const val SLAM = 5.0
 
-        const val CLAWS_EVERY_MS = 7050L
-        const val CLAWS_SHOW_MS = 1800L
-        const val MANIA_MS = 26_000L
-        const val PULSES = 8
+        private const val CLAWS_EVERY_MS = 7050L
+        // the line he throws them along is set this long before his countdown ends
+        private const val AIM_MS = 90L
+        // they'd have left his middle this long before it ends, at 15 blocks a second
+        private const val LAUNCH_MS = 250L
+        private const val CLAWS_SPEED = 15.0
+        private const val CLAWS_FLY_MS = 900L
+        private const val CLAWS_SHOW_MS = 1800L
+        private const val MANIA_MS = 26_000L
+        private const val PULSES = 8
         const val PULSE_EVERY_MS = 3250L
-        const val CIRCLE = 13.0
+        private const val CIRCLE = 13.0
         // from take-off to landing
-        const val SLAM_MS = 6850L
-        const val SLAM_REACH = 5.0
-        const val ORDER_MS = 2000L
-        const val ORDER_LATE_MS = 600L
+        private const val SLAM_MS = 6850L
+        private const val SLAM_REACH = 5.0
+        private const val ORDER_MS = 2000L
+        private const val ORDER_LATE_MS = 600L
 
-        const val KNOCK_MS = 1500L
+        private const val KNOCK_MS = 1500L
         // measured: 4 of 16 knocks that started on a ring ended off it
-        const val KNOCKED_OFF = 0.25
+        private const val KNOCKED_OFF = 0.25
         const val KNOCK_BLOCKS = 1.5
         const val KNOCK_AIR_MS = 450.0
-        const val NEXT_RING = 0.15
-        const val REACT_MS = 150.0
-        const val RING_LOOK = 8
-        const val AIR_TICKS = 20
-        const val BLOCKS_PER_SPEED = 43.17
-        const val LEARN_MS = 600L
-        const val LOOK_MS = 250L
-        const val LOST_MS = 3000L
+        private const val NEXT_RING = 0.15
+        private const val REACT_MS = 150.0
+        private const val RING_LOOK = 8
+        private const val AIR_TICKS = 20
+        private const val BLOCKS_PER_SPEED = 43.17
+        private const val LEARN_MS = 600L
+        private const val LOOK_MS = 250L
+        private const val LOST_MS = 3000L
     }
 }
 
 private val ORDER_TEXT = Regex("\\b(CLICK UP|CLICK DOWN|JUMP|SNEAK)\\b", RegexOption.IGNORE_CASE)
+
+/** Milliseconds there and back, as Odin measures it. */
+internal val ping get() = (if (ServerUtils.averagePing > 0) ServerUtils.averagePing else 100).coerceAtMost(500).toLong()
 
 /** An Impel order is on screen; it goes as soon as it's done or failed. */
 internal fun impelled(): Boolean {

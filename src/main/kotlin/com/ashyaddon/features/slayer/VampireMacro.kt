@@ -50,6 +50,8 @@ object VampireMacro : Module(
     private val healBelow by NumberSetting("Auto Heal Percentage", 55.0, 10.0..95.0, 5.0, desc = "Use a Healing Melon below this health percentage.", unit = "%").withDependency { autoHeal }
     private val autoIce by BooleanSetting("Auto Holy Ice", true, desc = "Times Holy Ice for Twinclaws, and shifts it to also cover Mania when one use can catch both. Turn off Nebula's.")
     private val iceLead by NumberSetting("Holy Ice Lead", 0.6, 0.3..1.0, 0.1, desc = "How long Holy Ice should already be up when a hit lands, with your ping counted in. Higher is safer against lag, lower leaves more room to cover Mania too.", unit = "s").withDependency { autoIce }
+    private val autoMania by BooleanSetting("Auto Mania", true, desc = "Gets onto the safe ring where Twinclaws can't knock you off it, sidesteps them on the outer rings and lines them up with Blood Ichors. Turn off Nebula's.")
+    private val autoImpel by BooleanSetting("Auto Impel", true, desc = "Does Impel's orders, and times jumps and sneaks around Twinclaws. Turn off Nebula's.")
     private val minRift by NumberSetting("Minimum Rift Time", 0.0, 0.0..30.0, 1.0, desc = "With less Rift time than this left at 2 kills to go, it swaps lobbies before spawning the boss. Coming back takes another Dimensional Infusion. 0 never swaps.", unit = "m")
     private val area by ChoiceSetting("Fight Area", FREE, "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. $FREE takes the nearest one without other players or their bosses in it.") { listOf(FREE, NEBULA_SPOT) + spots.keys }
     private var areaName by StringSetting("Area Name", "", 24, desc = "What to call the area you're adding.", placeholder = "Basement")
@@ -73,8 +75,9 @@ object VampireMacro : Module(
     private const val NEBULA_SPOT = "Nebula's Spot"
     private const val NEBULA = "n macro Vampiric Melon Macro"
 
-    private val survival = VampireSurvival({ autoHeal }, { healBelow }, { autoIce }, { iceLead })
-    private val fight = VampireFight({ cps }, { aimSpeed }, { phaseSkip }) { survival.busy }
+    private val timers = BossTimers()
+    private val survival = VampireSurvival(timers, { autoHeal }, { healBelow }, { autoIce }, { iceLead })
+    private val fight = VampireFight(timers, { cps }, { aimSpeed }, { phaseSkip }, { autoMania }, { autoImpel }) { survival.busy }
     private val call = MaddoxCall { tier.name }
     private val progress = QuestProgress()
     private val picker = AreaPicker()

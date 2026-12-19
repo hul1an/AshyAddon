@@ -2,7 +2,6 @@ package com.ashyaddon.features.slayer
 
 import com.ashyaddon.utils.ashyMessage
 import com.odtheking.odin.OdinMod.mc
-import com.odtheking.odin.utils.ServerUtils
 import com.odtheking.odin.utils.itemId
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.decoration.ArmorStand
@@ -12,6 +11,7 @@ import kotlin.math.max
 
 /** Healing Melon and Holy Ice, decided in one place so they take turns. */
 internal class VampireSurvival(
+    private val timers: BossTimers,
     private val autoHeal: () -> Boolean,
     private val healBelow: () -> Double,
     private val autoIce: () -> Boolean,
@@ -19,7 +19,6 @@ internal class VampireSurvival(
 ) {
     private enum class Item { MELON, ICE }
 
-    private val timers = BossTimers()
     private val use = ItemUse()
     private var using = Item.MELON
     private var lastUse = 0L
@@ -38,8 +37,8 @@ internal class VampireSurvival(
     /** Something other than the weapon is in our hand, so don't click. */
     val busy get() = use.busy
 
-    // Odin measures the ping; half a server tick goes on top
-    private val lag get() = (if (ServerUtils.averagePing > 0) ServerUtils.averagePing else 100).coerceAtMost(500) + 25L
+    // half a server tick on top
+    private val lag get() = ping + 25
 
     fun sawPacket(packet: Any) {
         if (use.sawPacket(packet)) used(System.currentTimeMillis())
@@ -58,7 +57,7 @@ internal class VampireSurvival(
         TOOK.find(line)?.let { hit ->
             val (hearts, iced, what) = hit.destructured
             if (iced.isEmpty()) FightLog.say("[Vampire Survival] $what hit without ice: ${timers.state(self, now)}, ice ready in ${max(0L, iceReadyAt - now)}ms, ${health(self)}")
-            timers.tookHit(hearts.toDouble(), what, now)
+            timers.tookHit(self, hearts.toDouble(), what, now)
         }
         if (now - lastUse > REPLY_MS) return
         ON_COOLDOWN.find(line)?.let { onCooldown(it.groupValues[1].toLong() * 1000, now) }
@@ -111,9 +110,8 @@ internal class VampireSurvival(
         val iceIn = if (canIce) IcePlan.wait(hits.filter { !iced(it) }, hearts, now + 50 + lag, iceReadyAt - now, iceLead()) else null
 
         val soon = hits.filter { it.at - now < SOON_MS && it.chance >= LIKELY }
-        val drain = if (timers.fighting) DRAIN else 0.0
         val iceCatches = iceIn != null && iceIn < SOON_MS
-        val coming = drain + soon.sumOf { if (iceCatches || iced(it)) it.hearts * ICED else it.hearts }
+        val coming = timers.drain + soon.sumOf { if (iceCatches || iced(it)) it.hearts * ICED else it.hearts }
         val deadly = hearts <= coming
         val melon = if (autoHeal()) melon(self, now, hearts, deadly) else null
 
@@ -219,8 +217,6 @@ internal class VampireSurvival(
         const val MELON_MANA = 50
         // what's left of a hit through the ice
         const val ICED = 0.2
-        // his passive damage until the next chance to heal
-        const val DRAIN = 1.5
         const val SOON_MS = 1200L
         const val MIN_HEAL = 2.0
         const val LIKELY = 0.3
