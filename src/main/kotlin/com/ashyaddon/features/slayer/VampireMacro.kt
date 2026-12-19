@@ -98,7 +98,7 @@ object VampireMacro : Module(
                 nebula(nebulaWanted)
             }
             if (state == State.CALLING) {
-                call.tick(self)?.let { stop(it) }
+                if (!VampireSurvival.busy) call.tick(self)?.let { stop(it) }
                 return@on
             }
             if (mc.gui.screen() != null) return@on fight.letGo()

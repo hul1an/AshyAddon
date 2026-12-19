@@ -82,6 +82,7 @@ import com.ashyaddon.features.skyblock.LowballChecker
 import com.ashyaddon.features.skyblock.Lowballer
 import com.ashyaddon.features.slayer.SlayerQol
 import com.ashyaddon.features.slayer.VampireMacro
+import com.ashyaddon.features.slayer.VampireSurvival
 import com.ashyaddon.features.variants.AshyArrowAlign
 import com.ashyaddon.features.variants.AshyArrowsDevice
 import com.ashyaddon.features.variants.AshyCamera
@@ -128,7 +129,7 @@ object AshyAddon : ClientModInitializer {
         AspectRatio, ChatInGui, CustomCapeModule, FreelookModule, Fullbright, Info, MaskTimers, QolVisuals, ChestEsp, DamageTags, FreecamModule, ItemCompare, ItemRarity, Keybinds, MobEsp, PlayerEsp, ShowRotations, SpeedMeter, Trajectory,
         AntiShy, AutoGlyph, AutoHack, AutoJoey, AutoScribe, InfestedAura, LarvaAura, OdonataAura,
         AutoDialogue, CustomSounds, LowballChecker, Lowballer,
-        SlayerQol, VampireMacro,
+        SlayerQol, VampireMacro, VampireSurvival,
         AbilityGuard, RunStats,
         AshyArrowAlign, AshyArrowsDevice, AshySimonSays, AshyCamera
     )

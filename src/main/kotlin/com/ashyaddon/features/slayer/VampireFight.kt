@@ -151,7 +151,7 @@ internal class VampireFight(
 
     private fun swing(bothButtons: Boolean) {
         val now = System.currentTimeMillis()
-        if (now < nextClick) return
+        if (now < nextClick || VampireSurvival.busy) return
         KeyMapping.click(if (left || !bothButtons) mc.options.keyAttack.key else mc.options.keyUse.key)
         left = !left
         (mc.hitResult as? EntityHitResult)?.entity?.let { chasers.hit(it) }
