@@ -21,7 +21,7 @@ import kotlin.random.Random
 internal class VampireFight(
     private val cps: () -> Double,
     private val aimSpeed: () -> Double,
-    private val slamLock: () -> Double,
+    slamLock: () -> Double,
     phaseSkip: () -> Double
 ) {
     private val aim = SmoothAim { 6 / aimSpeed() }
@@ -33,7 +33,7 @@ internal class VampireFight(
     private var left = true
     private var otherAim = false
 
-    private val watch = BossWatch(phaseSkip)
+    private val watch = BossWatch(slamLock, phaseSkip)
     private var escape: Vec3? = null
 
     private val unreachable = HashSet<Int>()
@@ -63,23 +63,22 @@ internal class VampireFight(
         val living = watch.clotgoyles
         val body = sighting?.body()
         val place = standAt(self)
-        if (place != null) walker.walk(self, place, 0.4) else if (watch.high) walker.stop()
+        if (place != null) walker.walk(self, place, 0.4) else if (watch.stonewrath) walker.stop()
         when {
             living.isNotEmpty() -> engage(self, living, false, walk = place == null)
             watch.standing && body != null -> engage(self, listOf(body), false, walk = place == null)
-            else -> await(self, landing, walk = place == null && !watch.high)
+            else -> await(self, landing, walk = place == null && !watch.stonewrath)
         }
     }
 
-    /**
-     * Where to be for Stonewrath, or null to go by the target. He slams down on wherever we are, so it waits on the skulls from the
-     * moment there are any and not only once he's seen going up, then gets out when he locks on.
-     */
+    /** Where to be for Stonewrath, or null to go by the target. He aims at us from the air, so it's on the skulls until he locks on, then out. */
     private fun standAt(self: LocalPlayer): Vec3? {
-        val skulls = watch.skulls
-        if (watch.airTicks > slamLock() * 20 && (watch.high || skulls.isNotEmpty())) return escape ?: clearestWay(self).also { escape = it }
-        if (watch.standing) escape = null
-        return if (skulls.isNotEmpty() && (watch.clotgoyles.isEmpty() || !watch.standing)) pile(self, skulls) else null
+        if (!watch.stonewrath) {
+            escape = null
+            return null
+        }
+        if (watch.locked) return escape ?: clearestWay(self).also { escape = it }
+        return if (watch.skulls.isNotEmpty() && (watch.clotgoyles.isEmpty() || !watch.standing)) pile(self, watch.skulls) else null
     }
 
     /** Aims at where he's about to come down and is already swinging when he does. */
@@ -96,6 +95,8 @@ internal class VampireFight(
 
     /** A Bloodfiend that isn't someone else's: his name can come a moment after his body. */
     private fun unclaimed(entity: Entity) = SlayerBoss.bloodfiendBody(entity) && SlayerBoss.sightings().none { it.body() === entity && !it.mine() }
+
+    fun hear(self: LocalPlayer, sound: String, pitch: Float, from: Vec3) = watch.hear(self, sound, pitch, from)
 
     /** Writes down how a slam that hit us looked. */
     fun slammed(self: LocalPlayer) = watch.record(self, "hit by Stonewrath")

@@ -18,7 +18,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /** Where the Bloodfiend is and what he has out, also while he's a bat, up in the air or has no body at all. */
-internal class BossWatch(private val phaseSkip: () -> Double) {
+internal class BossWatch(private val slamLock: () -> Double, private val phaseSkip: () -> Double) {
     private class Skull(val at: Vec3, val tick: Int)
 
     var springs: List<Entity> = emptyList()
@@ -34,10 +34,10 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
     /** On his feet, so he can be walked at and hit. */
     var standing = true
         private set
-    var airTicks = 0
+    var stonewrath = false
         private set
-    /** Up for a slam, not just a bat crossing the room. */
-    var high = false
+    /** He's picked where to slam, so it's time to get out. */
+    var locked = false
         private set
     var bat: Entity? = null
         private set
@@ -53,6 +53,14 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
     private var lastFlier: Entity? = null
     private var floorY = Double.MAX_VALUE
     private var feetTicks = 0
+    private var airTicks = 0
+    private var high = false
+    private var tagged = false
+    private var rose = false
+    private var wrathTicks = 0
+    private var aimTicks = 0
+    private var restUntil = 0
+    private val clicks = SlamClicks()
     private var missing = 0
     private var ticks = 0
 
@@ -66,6 +74,8 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         health = Double.MAX_VALUE
         mania = false
         missing = 0
+        restUntil = 0
+        clicks.reset()
         lose()
     }
 
@@ -73,6 +83,9 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         standing = true
         airTicks = 0
         high = false
+        stonewrath = false
+        locked = false
+        tagged = false
         bat = null
         landing = null
         last = null
@@ -104,6 +117,7 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         val floor = ground.below(at).takeIf { it !== at }
         follow(at, floor, shown)
         surroundings(self, at, body, ground)
+        slam(self)
         landing = if (standing) at else {
             val ahead = at.add(moved.x * LEAD, 0.0, moved.z * LEAD)
             ground.below(ahead).takeIf { it !== ahead } ?: floor ?: at
@@ -118,14 +132,49 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         if (feetTicks >= LANDED_TICKS || shown && airTicks == 0 && floor != null && at.y - floor.y <= UP) floorY = floor!!.y
         standing = mania || shown && at.y - floorY <= UP
         if (standing) {
-            // the slam is over, and what it missed gets back up as a new Clotgoyle
-            if (high || airTicks > SLAM_TICKS) died.clear()
             airTicks = 0
             high = false
         } else {
             airTicks++
             if (bat == null && at.y - floorY > SLAM_HEIGHT) high = true
         }
+    }
+
+    /** Any one sign will do: his name tag says so, the clicks climb, or he's seen well up in the air. */
+    private fun slam(self: LocalPlayer) {
+        if (!stonewrath) {
+            val sign = if (tagged) "name tag" else if (clicks.climbing) "clicks" else if (high) "height" else return
+            if (mania || ticks < restUntil) return
+            stonewrath = true
+            locked = false
+            rose = false
+            wrathTicks = 0
+            aimTicks = 0
+            record(self, "Stonewrath by $sign")
+        }
+        wrathTicks++
+        if (airTicks >= ROSE_TICKS) rose = true
+        if (!standing || clicks.climbing) aimTicks++
+        // with the clicks to go by, the time is only there in case their end is missed
+        if (!locked && (clicks.levelled || aimTicks > slamLock() * 20 + if (clicks.climbing) SPARE_TICKS else 0)) {
+            locked = true
+            record(self, "locked on after $aimTicks ticks")
+        }
+        val landed = rose && standing
+        if (!landed && wrathTicks < LOST_TICKS && (tagged || clicks.climbing || !standing)) return
+        stonewrath = false
+        if (!landed && !locked) return
+        // what the slam missed gets back up as a new Clotgoyle
+        died.clear()
+        restUntil = ticks + REST_TICKS
+    }
+
+    /** A sound the server played. Ones from someone else's fight are left out. */
+    fun hear(self: LocalPlayer, sound: String, pitch: Float, from: Vec3) {
+        val at = last ?: return
+        val near = minOf(from.distanceTo(at), from.distanceTo(self.position()))
+        val others = SlayerBoss.sightings().filter { it.part() == SlayerBoss.Part.BLOODFIEND && !it.mine() }
+        if (near <= HEAR && others.none { it.body().position().distanceTo(from) < near }) clicks.hear(sound, pitch)
     }
 
     private fun surroundings(self: LocalPlayer, at: Vec3, body: Entity?, ground: Ground) {
@@ -136,6 +185,7 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
 
         val tags = near.filter { it !is LivingEntity || it is ArmorStand }
             .mapNotNull { tag -> SlayerBoss.nametagText(tag)?.let { tag to it } }
+        tagged = tags.any { (_, text) -> "STONEWRATH" in text.uppercase() }
         val now = tags.filter { (_, text) -> "Clotgoyle" in text && "Cadaver" !in text }
             .mapNotNull { (tag, _) -> bodyUnder(tag, body) }.associateBy { it.id }
         now.keys.forEach {
@@ -177,7 +227,7 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
             val from = it.position().subtract(at)
             "${it.type.descriptionId.substringAfterLast('.')}${if (it.isInvisible) " (invisible)" else ""} '${SlayerBoss.nametagText(it).orEmpty()}' %.1f %.1f %.1f".format(from.x, from.y, from.z)
         }
-        OdinMod.logger.info("[Vampire Macro] $why: boss ${lastFlier?.type?.descriptionId ?: "gone"}, ${"%.1f".format(at.y - floorY)} up, skulls ${skulls.size}, Clotgoyles ${clotgoyles.size}; $around")
+        OdinMod.logger.info("[Vampire Macro] $why: boss ${lastFlier?.type?.descriptionId ?: "gone"}, ${"%.1f".format(at.y - floorY)} up, skulls ${skulls.size}, Clotgoyles ${clotgoyles.size}; $around; heard $clicks")
     }
 
     private companion object {
@@ -189,7 +239,10 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         const val UP = 1.5
         const val SLAM_HEIGHT = 3.0
         const val TAG_HEIGHT = 2.0
-        const val SLAM_TICKS = 40
+        const val ROSE_TICKS = 4
+        const val SPARE_TICKS = 20
+        const val REST_TICKS = 40
+        const val HEAR = 20.0
         const val ON_FLOOR = 0.1
         const val LANDED_TICKS = 5
         const val LOST_TICKS = 200

@@ -19,9 +19,12 @@ import com.odtheking.odin.events.LevelEvent
 import com.odtheking.odin.events.MessageEvent
 import com.odtheking.odin.events.PacketEvent
 import com.odtheking.odin.events.core.on
+import com.odtheking.odin.events.core.onReceive
 import com.odtheking.odin.features.Module
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.Connection
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
+import net.minecraft.network.protocol.game.ClientboundSoundPacket
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket
 import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket
 import net.minecraft.world.phys.Vec3
@@ -34,7 +37,7 @@ object VampireMacro : Module(
 ) {
     private val cps by NumberSetting("CPS", 9.0, 4.0..11.5, 0.5, desc = "Clicks a second on the boss, its Clotgoyles and the Killer Spring.")
     private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim turns onto the target. Lower is smoother.", unit = "%")
-    private val slamLock by NumberSetting("Leave Skulls After", 2.2, 1.0..4.0, 0.1, desc = "How long to stand on the skulls once the boss is in the air. Too short and he follows you off them.", unit = "s")
+    private val slamLock by NumberSetting("Leave Skulls After", 2.2, 1.0..4.0, 0.1, desc = "How long to stand on the skulls for Stonewrath if its clicks aren't heard. Otherwise it leaves when the clicks stop rising.", unit = "s")
     private val phaseSkip by NumberSetting("Phase Skip Threshold", 950.0, 0.0..1500.0, 50.0, desc = "Killer Springs and Clotgoyles that show up with the boss below this much health are ignored, to just finish him. 0 never ignores them.", unit = " HP")
     private val area by ChoiceSetting("Fight Area", FREE, "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. $FREE takes the nearest one without other players or their bosses in it.") { listOf(FREE, NEBULA_SPOT) + spots.keys }
     private var areaName by StringSetting("Area Name", "", 24, desc = "What to call the area you're adding.", placeholder = "Basement")
@@ -144,6 +147,8 @@ object VampireMacro : Module(
                 state == State.CALLING -> call.onChat(component)
             }
         }
+        onReceive<ClientboundSoundPacket> { heard(sound.value().location().path, pitch) { Vec3(x, y, z) } }
+        onReceive<ClientboundSoundEntityPacket> { heard(sound.value().location().path, pitch) { mc.level?.getEntity(id)?.position() } }
         on<ChatShownEvent> {
             val line = message.trim()
             if (!line.startsWith("NebulaClient") || "Vampiric Melon Macro:" !in line) return@on
@@ -201,6 +206,11 @@ object VampireMacro : Module(
         nebula(false)
         state = State.STARTING
         super.onDisable()
+    }
+
+    private fun heard(sound: String, pitch: Float, from: () -> Vec3?) {
+        if (state != State.FIGHTING) return
+        mc.execute { fight.hear(mc.player ?: return@execute, sound, pitch, from() ?: return@execute) }
     }
 
     private fun fightTick(self: LocalPlayer, boss: SlayerBoss.Sighting?) {
