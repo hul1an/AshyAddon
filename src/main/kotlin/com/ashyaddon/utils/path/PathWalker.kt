@@ -98,6 +98,9 @@ internal class PathWalker {
             next = 0
             search = null
         }
+        // left over from another goal, and it leads away from this one
+        val stale = search != null || goal?.let { flat(it, to) > GOAL_MOVED } == true
+        if (stale && path.isNotEmpty() && flat(path.last(), to) > max(flat(at, to), GOAL_MOVED)) path = emptyList()
         while (next < path.size && flat(at, path[next]) < REACHED && abs(at.y - path[next].y) < SAME_FLOOR) next++
         if (next >= path.size) {
             if (search == null) goal = null
