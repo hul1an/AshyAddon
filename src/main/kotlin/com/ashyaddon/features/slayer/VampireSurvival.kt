@@ -50,7 +50,7 @@ internal class VampireSurvival(
     }
 
     fun hear(self: LocalPlayer, sound: String, pitch: Float, from: Vec3) {
-        if (sound == "entity.generic.drink" && pitch in 1.75f..1.85f && from.distanceTo(self.position()) < 3.0) splashed(System.currentTimeMillis())
+        if (sound == "entity.generic.drink" && pitch in 1.75f..1.85f && from.distanceTo(self.position()) < HEAR) splashed(System.currentTimeMillis())
     }
 
     fun onChat(self: LocalPlayer, line: String) {
@@ -228,6 +228,8 @@ internal class VampireSurvival(
         const val TURN_MS = 250L
         const val SETTLE_MS = 600L
         const val UNHEARD_MS = 400L
+        // it sounds where the server had us, and we keep running
+        const val HEAR = 6.0
         const val REPLY_MS = 1000L
         const val FULL_COOLDOWN_MS = 4000L
         const val NO_MANA_MS = 1000L

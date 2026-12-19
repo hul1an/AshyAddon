@@ -7,6 +7,7 @@ import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
@@ -104,8 +105,9 @@ internal class BossTimers {
             val pulses = pulses().filter { it > now }
             for ((i, at) in pulses.withIndex()) {
                 val ring = if (i == 0) late(timeToRing(self, speed), at - now - ping) else NEXT_RING
-                // the claws knock us back, and there's no telling yet whether that's off the ring
-                val knocked = if (clawHits.any { at - it in 0..KNOCK_MS }) KNOCKED_OFF else 0.0
+                val claw = clawHits.firstOrNull { at - it in 0..KNOCK_MS }
+                // the ring for a later pulse isn't there yet
+                val knocked = if (claw == null) 0.0 else if (i > 0) KNOCKED_OFF else late(backToRing(self, boss.position(), speed), at - claw - ping)
                 hits.add(Hit("Mania", at, PULSE[tier], maxOf(ring, knocked, 0.05)))
             }
         }
@@ -168,18 +170,28 @@ internal class BossTimers {
                 air++
             }
         }
+        return air * 50 + walkToRing(level, at, speed)
+    }
+
+    /** The same from where Twinclaws would put us: straight away from him, always as far. */
+    private fun backToRing(self: LocalPlayer, boss: Vec3, speed: Double): Double {
+        val away = self.position().subtract(boss).multiply(1.0, 0.0, 1.0).normalize().scale(KNOCK_BLOCKS)
+        val walk = walkToRing(self.level(), self.position().add(away), speed)
+        return if (walk == 0.0) 0.0 else KNOCK_AIR_MS + walk
+    }
+
+    private fun walkToRing(level: Level, at: Vec3, speed: Double): Double {
         val feet = BlockPos.containing(at)
         var nearest = Double.MAX_VALUE
         for (pos in BlockPos.betweenClosed(feet.offset(-RING_LOOK, -3, -RING_LOOK), feet.offset(RING_LOOK, 1, RING_LOOK))) {
             val out = hypot(max(0.0, abs(pos.x + 0.5 - at.x) - 0.5), max(0.0, abs(pos.z + 0.5 - at.z) - 0.5))
             if (out < nearest && level.getBlockState(pos).block == Blocks.DYED_TERRACOTTA.green()) nearest = out
         }
-        val walk = when (nearest) {
+        return when (nearest) {
             0.0 -> 0.0
             Double.MAX_VALUE -> RING_LOOK / speed * 1000
             else -> REACT_MS + nearest / speed * 1000
         }
-        return air * 50 + walk
     }
 
     private companion object {
@@ -203,7 +215,10 @@ internal class BossTimers {
         const val ORDER_LATE_MS = 600L
 
         const val KNOCK_MS = 1500L
-        const val KNOCKED_OFF = 0.5
+        // measured: 4 of 16 knocks that started on a ring ended off it
+        const val KNOCKED_OFF = 0.25
+        const val KNOCK_BLOCKS = 1.5
+        const val KNOCK_AIR_MS = 450.0
         const val NEXT_RING = 0.15
         const val REACT_MS = 150.0
         const val RING_LOOK = 8
