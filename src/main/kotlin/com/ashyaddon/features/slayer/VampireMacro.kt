@@ -22,6 +22,8 @@ import com.odtheking.odin.events.core.on
 import com.odtheking.odin.events.core.onReceive
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.noControlCodes
+import com.odtheking.odin.utils.skyblock.Island
+import com.odtheking.odin.utils.skyblock.LocationUtils
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.Connection
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
@@ -78,6 +80,8 @@ object VampireMacro : Module(
     private var leftRift = false
     private var leaveTries = 0
     private var nextLeave = 0L
+    private var restarting = false
+    private var backTo = State.SPAWNING
     private var questStarted = false
     private var noQuestTicks = 0
     private var bossId = -1
@@ -108,8 +112,11 @@ object VampireMacro : Module(
                     // the sidebar takes a moment to fill in after a trip
                     else if (noQuestTicks > SIDEBAR_TICKS) go(State.CALLING)
                     else if ((progress.killsLeft() ?: return@on) <= KILLS_LEFT) {
-                        if (!swapped && (riftTime.seconds ?: Int.MAX_VALUE) < minRift * 60) go(State.SWAPPING)
-                        else if (picker.any(areas())) go(State.SPAWNING)
+                        if (!swapped && (riftTime.seconds ?: Int.MAX_VALUE) < minRift * 60) {
+                            backTo = State.SPAWNING
+                            restarting = false
+                            go(State.SWAPPING)
+                        } else if (picker.any(areas())) go(State.SPAWNING)
                     }
                 }
                 State.SWAPPING -> swapTick()
@@ -139,18 +146,19 @@ object VampireMacro : Module(
             val line = message.trim()
             if (state == State.FIGHTING && "from Stonewrath!" in line) mc.player?.let { fight.slammed(it) }
             when {
+                line.startsWith("[Important] This server will restart soon") -> serverRestart()
                 line.startsWith("SLAYER QUEST STARTED!") -> {
                     questStarted = true
                     swapped = false
                     picker.reset()
-                    go(State.FARMING)
+                    if (state != State.SWAPPING) go(State.FARMING)
                 }
                 // Nebula gets us out of jail, and the next quest is called in once it's back
                 line.startsWith("SLAYER QUEST FAILED!") && state != State.CALLING -> {
                     questStarted = false
                     swapped = false
                     nebulaArrived = nebulaOn
-                    go(State.FARMING)
+                    if (state == State.SWAPPING) backTo = State.FARMING else go(State.FARMING)
                 }
                 state == State.FIGHTING && (line.startsWith("NICE! SLAYER BOSS SLAIN!") || line.startsWith("SLAYER QUEST COMPLETE!")) -> go(State.CALLING)
                 // the sidebar can leave a quest out until its first kill
@@ -237,6 +245,18 @@ object VampireMacro : Module(
         mc.execute { fight.hear(mc.player ?: return@execute, sound, from() ?: return@execute) }
     }
 
+    /** Hypixel takes the boss away but keeps the quest, so it can be spawned again in another lobby. */
+    private fun serverRestart() {
+        // on the way to the vampires Nebula is leaving this server anyway
+        if (!LocationUtils.isCurrentArea(Island.Rift)) return
+        restarting = true
+        if (state == State.SWAPPING && !leftRift) return
+        if (state != State.SWAPPING) backTo = if (state == State.SPAWNING || state == State.FIGHTING) State.SPAWNING else State.FARMING
+        // the last quest is done and the next one might not get called in before we leave
+        if (state == State.CALLING) questStarted = false
+        go(State.SWAPPING, "This server is restarting, swapping lobbies.")
+    }
+
     /** Out to the hub, then Nebula takes us back into a fresh Rift. */
     private fun swapTick() {
         val now = System.currentTimeMillis()
@@ -247,7 +267,7 @@ object VampireMacro : Module(
             nextLeave = Long.MAX_VALUE
             return nebula(true)
         }
-        if (leaveTries++ == LEAVE_TRIES) {
+        if (!restarting && leaveTries++ == LEAVE_TRIES) {
             ashyMessage("Couldn't leave the Rift, so the boss is spawned in this lobby.")
             return swapDone()
         }
@@ -258,7 +278,7 @@ object VampireMacro : Module(
     private fun swapDone() {
         swapped = true
         picker.newLobby()
-        go(if (picker.any(areas())) State.SPAWNING else State.FARMING)
+        go(if (backTo == State.SPAWNING && picker.any(areas())) State.SPAWNING else State.FARMING)
     }
 
     private fun fightTick(self: LocalPlayer, boss: SlayerBoss.Sighting?) {
@@ -280,7 +300,7 @@ object VampireMacro : Module(
     /** We're at the vampires without a quest to kill them for. */
     private fun questMissing() = ScoreboardUtils.contains("stillgore") && (!ScoreboardUtils.contains("bloodfiend") || ScoreboardUtils.contains("boss slain"))
 
-    private fun go(next: State) {
+    private fun go(next: State, says: String = next.says) {
         if (state == State.CALLING) call.finish()
         fight.reset()
         state = next
@@ -295,7 +315,7 @@ object VampireMacro : Module(
         nextLeave = since + NEBULA_OFF_MS
         // Auto-Slayer starts the next quest by itself if it's on
         if (next == State.CALLING) call.start(AUTO_SLAYER_MS)
-        ashyMessage(next.says)
+        ashyMessage(says)
         nebula(next == State.FARMING)
     }
 
