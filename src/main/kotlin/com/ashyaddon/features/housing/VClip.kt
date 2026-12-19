@@ -1,5 +1,6 @@
 package com.ashyaddon.features.housing
 
+import com.ashyaddon.utils.HypixelGame
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.utils.Clip
@@ -11,13 +12,13 @@ import com.odtheking.odin.features.Module
 object VClip : Module(
     name = "(A) VClip",
     category = Categories.HOUSING,
-    description = "Teleport up or down through blocks."
+    description = "Teleport up or down through blocks. Only runs in Housing."
 ) {
     private val distance by NumberSetting("Distance", 3.0, -64.0..64.0, 0.5, desc = "How far to go. Negative is down, positive is up.", unit = "b")
 
     init {
         on<TickStartEvent> {
-            Clip.vertical(distance)
+            if (HypixelGame.inHousing()) Clip.vertical(distance) else Clip.notInHousing()
             toggle()
         }
     }
