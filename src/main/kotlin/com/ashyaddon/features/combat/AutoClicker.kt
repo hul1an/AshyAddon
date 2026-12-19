@@ -4,6 +4,7 @@ import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.features.misc.AntiBot
 import com.ashyaddon.utils.ItemTags
+import com.ashyaddon.utils.humanGap
 import com.odtheking.odin.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.NumberSetting
@@ -92,10 +93,6 @@ object AutoClicker : Module(
     private fun fairGame(player: LocalPlayer, other: Entity): Boolean =
         ItemTags.melee(player.getItemInHand(InteractionHand.MAIN_HAND)) && (other !is Player || AntiBot.isEnemy(other))
 
-    private fun interval(): Long {
-        val nominal = (1000.0 / cps).roundToLong()
-        if (!humanization) return nominal
-        val jitter = (Random.nextDouble() + Random.nextDouble() - 1.0) * nominal * 0.25
-        return max(1L, (nominal + jitter).roundToLong())
-    }
+    private fun interval(): Long =
+        if (humanization) humanGap(cps) else (1000.0 / cps).roundToLong()
 }

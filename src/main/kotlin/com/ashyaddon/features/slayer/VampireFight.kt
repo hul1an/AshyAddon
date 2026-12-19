@@ -3,6 +3,7 @@ package com.ashyaddon.features.slayer
 import com.ashyaddon.utils.RotationUtils
 import com.ashyaddon.utils.SlayerBoss
 import com.ashyaddon.utils.SmoothAim
+import com.ashyaddon.utils.humanGap
 import com.ashyaddon.utils.path.Ground
 import com.ashyaddon.utils.path.PathWalker
 import com.odtheking.odin.OdinMod.mc
@@ -32,8 +33,8 @@ internal class VampireFight(
     private var held: Entity? = null
     private var otherTicks = 0
     private var nextClick = 0L
+    private var nextUse = 0L
     private var lastHit = 0L
-    private var left = true
     private var otherAim = false
 
     private val watch = BossWatch(phaseSkip)
@@ -202,12 +203,26 @@ internal class VampireFight(
 
     private fun swing(bothButtons: Boolean) {
         val now = System.currentTimeMillis()
-        if (now < nextClick || handsFull() || impel.looking) return
-        KeyMapping.click(if (left || !bothButtons) mc.options.keyAttack.key else mc.options.keyUse.key)
-        left = !left
+        if (handsFull() || impel.looking) return
+        if (bothButtons) {
+            // two fingers never start together
+            if (now - nextUse > PAUSED_MS) nextUse = now + Random.nextLong(20, 80)
+            if (now >= nextUse) {
+                KeyMapping.click(mc.options.keyUse.key)
+                nextUse = after(nextUse, now, mashGap())
+            }
+        }
+        if (now < nextClick) return
+        KeyMapping.click(mc.options.keyAttack.key)
         (mc.hitResult as? EntityHitResult)?.entity?.let { chasers.hit(it) }
-        nextClick = now + (1000 / cps() * (0.8 + Random.nextDouble() * 0.4)).toLong()
+        nextClick = after(nextClick, now, if (bothButtons) mashGap() else humanGap(cps()))
     }
+
+    /** Counts from when the last click was due, or the ticks in between would slow it down. */
+    private fun after(due: Long, now: Long, gap: Long) = (if (now - due > PAUSED_MS) now else due) + gap
+
+    /** As fast as a player mashes a button, and never over 12 a second. */
+    private fun mashGap() = humanGap(MASH_CPS).coerceAtLeast(84)
 
     private fun nearCrosshair(self: LocalPlayer, target: AABB): Boolean {
         val eye = self.eyePosition
@@ -259,6 +274,8 @@ internal class VampireFight(
         const val ESCAPE = 7
         const val STAND_OFF = 1.5
         const val SWITCH_TICKS = 3
+        const val MASH_CPS = 11.5
+        const val PAUSED_MS = 100L
         // a little past reach, and degrees off the middle of the target
         const val SWING_RANGE = 4.0
         const val SWING_FOV = 25f
