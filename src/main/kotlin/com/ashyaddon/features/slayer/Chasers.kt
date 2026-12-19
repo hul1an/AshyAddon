@@ -4,9 +4,10 @@ import com.ashyaddon.utils.SlayerBoss
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
 import kotlin.math.hypot
 
-/** Vampires still after us with the boss up. One hit makes the server notice the fight and call them off. */
+/** Vampires still after us with the boss up. A hit doesn't always call them off, so they stay in here until they're dead or gone. */
 internal class Chasers {
     // ticks each one has spent coming at us
     private val chase = HashMap<Int, Int>()
@@ -15,34 +16,52 @@ internal class Chasers {
     var nearest: Entity? = null
         private set
 
+    private var boss: Entity? = null
+    private var told = -1
+
     fun reset() {
         chase.clear()
         nearest = null
+        boss = null
+        told = -1
     }
 
     fun tick(self: LocalPlayer, boss: Entity?) {
-        val around = vampires(self, AABB.ofSize(self.position(), NEAR * 2, HEIGHT, NEAR * 2), boss).distinctBy { it.id }
+        this.boss = boss
+        val around = around(self)
         chase.keys.retainAll(around.mapTo(HashSet()) { it.id })
         for (one in around) {
             val old = chase[one.id] ?: 0
             chase[one.id] = when {
-                closing(one, self) -> old + 1
+                closing(one, self) -> minOf(old + 1, SURE_TICKS)
                 // it stops once it has caught up
-                old <= 0 || flat(one.position(), self.position()) < CAUGHT_UP -> old
-                else -> old - 1
+                one.distanceTo(self) < CAUGHT_UP -> old
+                else -> maxOf(old - 1, 0)
             }
         }
         nearest = around.filter { chase.getValue(it.id) >= CHASE_TICKS && flat(it.position(), self.position()) <= HIT_FROM && self.hasLineOfSight(it) }
             .minByOrNull { flat(it.position(), self.position()) }
+        nearest?.let {
+            if (it.id != told) FightLog.say("[Vampire Macro] Vampire ${it.id} is after us")
+            told = it.id
+        }
     }
 
-    /** It has to come at us for longer before it gets another. */
-    fun hit(one: Entity) {
-        if (one !== nearest) return
-        chase[one.id] = -AGAIN_TICKS
-        nearest = null
-        FightLog.say("[Vampire Macro] Hit a vampire that was chasing us")
+    /** One that's already next to us stands still and hits, so the way we get thrown gives it away. */
+    fun knocked(self: LocalPlayer, push: Vec3) {
+        val strength = hypot(push.x, push.z)
+        if (strength < PUSHED) return
+        val from = around(self).filter {
+            val dx = self.x - it.x
+            val dz = self.z - it.z
+            val away = hypot(dx, dz)
+            away <= ARMS && (away < 1.0 || dx * push.x + dz * push.z > STRAIGHT_AT * strength * away)
+        }.minByOrNull { flat(it.position(), self.position()) } ?: return
+        chase[from.id] = SURE_TICKS
     }
+
+    private fun around(self: LocalPlayer) =
+        vampires(self, AABB.ofSize(self.position(), NEAR * 2, HEIGHT, NEAR * 2), boss).distinctBy { it.id }
 
     private fun closing(one: Entity, self: LocalPlayer): Boolean {
         val dx = one.x - one.xo
@@ -56,18 +75,22 @@ internal class Chasers {
     private companion object {
         const val NEAR = 8.0
         const val HEIGHT = 8.0
-        const val HIT_FROM = 4.0
+        // past reach, so the aim is there by the time it is
+        const val HIT_FROM = 5.0
         const val CAUGHT_UP = 2.0
         const val CHASE_TICKS = 10
-        const val AGAIN_TICKS = 20
+        // how long one we're sure of can be away before it's let go
+        const val SURE_TICKS = 40
+        const val PUSHED = 0.2
+        const val ARMS = 4.0
         const val WALKING = 0.03
         // cosine of how far off us it can be heading
         const val STRAIGHT_AT = 0.7
     }
 }
 
-private val VAMPIRE = Regex("\\b(Thrall|Fledgling|Vampire)\\b", RegexOption.IGNORE_CASE)
+private val VAMPIRE = Regex("\\b(Thrall|Fledgling|Vampire)\\b(?! 0/)", RegexOption.IGNORE_CASE)
 
-/** The vampires whose name tags are in [around], without Splatters: those are best left alone. */
+/** The living vampires whose name tags are in [around], without Splatters: those are best left alone. */
 internal fun vampires(self: LocalPlayer, around: AABB, boss: Entity?) =
     self.level().getEntities(self, around) { VAMPIRE.containsMatchIn(SlayerBoss.nametagText(it).orEmpty()) }.mapNotNull { bodyUnder(it, boss) }

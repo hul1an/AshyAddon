@@ -29,6 +29,7 @@ import com.odtheking.odin.utils.skyblock.Island
 import com.odtheking.odin.utils.skyblock.LocationUtils
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.Connection
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
 import net.minecraft.network.protocol.game.ClientboundSoundPacket
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket
@@ -196,6 +197,12 @@ object VampireMacro : Module(
             mc.execute { survival.hear(mc.player ?: return@execute, name, pitch, Vec3(x, y, z)) }
         }
         onReceive<ClientboundSoundEntityPacket> { heard(sound.value().location().path) { mc.level?.getEntity(id)?.position() } }
+        onReceive<ClientboundSetEntityMotionPacket> {
+            mc.execute {
+                val self = mc.player ?: return@execute
+                if (state == State.FIGHTING && id() == self.id) fight.knocked(self, movement())
+            }
+        }
         onReceive<ClientboundSystemChatPacket> {
             if (!overlay) return@onReceive
             val text = content.string.noControlCodes

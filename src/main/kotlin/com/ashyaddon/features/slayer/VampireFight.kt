@@ -82,7 +82,7 @@ internal class VampireFight(
         if (watch.mania) return mania(self, landing)
         plan.reset()
         val chaser = chasers.nearest
-        // knockback costs more than anything else going on, and it's only one hit
+        // knockback costs more than anything else going on, and they die in a few hits
         val ichor = watch.ichors.firstOrNull()
         if (chaser == null && watch.springs.isNotEmpty() && (ichor == null || watch.left(ichor) > ICHOR_FIRST)) return engage(self, watch.springs, true)
         val living = watch.clotgoyles
@@ -107,7 +107,7 @@ internal class VampireFight(
         if (spot == null || flat(self.position().add(slide.x, 0.0, slide.z), spot) < 0.25) walker.stop() else walker.walk(self, spot, 0.15)
 
         val run = plan.heading
-        val near = (watch.springs + listOfNotNull(chasers.nearest) + watch.clotgoyles).firstOrNull { self.eyePosition.distanceTo(RotationUtils.closestPoint(it.boundingBox, self.eyePosition)) <= SWING_RANGE }
+        val near = chasers.nearest ?: (watch.springs + watch.clotgoyles).firstOrNull { self.eyePosition.distanceTo(RotationUtils.closestPoint(it.boundingBox, self.eyePosition)) <= SWING_RANGE }
         when {
             run != null -> aim.along(run)
             near != null -> engage(self, listOf(near), near in watch.springs, walk = false)
@@ -152,6 +152,8 @@ internal class VampireFight(
     private fun unclaimed(entity: Entity) = SlayerBoss.bloodfiendBody(entity) && SlayerBoss.sightings().none { it.body() === entity && !it.mine() }
 
     fun hear(self: LocalPlayer, sound: String, from: Vec3) = watch.hear(self, sound, from)
+
+    fun knocked(self: LocalPlayer, push: Vec3) = chasers.knocked(self, push)
 
     /** Writes down how a slam that hit us looked. */
     fun slammed(self: LocalPlayer) = watch.record(self, "hit by Stonewrath")
@@ -214,7 +216,6 @@ internal class VampireFight(
         }
         if (now < nextClick) return
         KeyMapping.click(mc.options.keyAttack.key)
-        (mc.hitResult as? EntityHitResult)?.entity?.let { chasers.hit(it) }
         nextClick = after(nextClick, now, if (bothButtons) mashGap() else humanGap(cps()))
     }
 
