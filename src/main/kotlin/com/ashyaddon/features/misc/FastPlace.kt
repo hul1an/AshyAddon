@@ -14,7 +14,7 @@ object FastPlace : Module(
     category = Categories.MISC,
     description = "Hold right click and blocks go down as fast as you set, not five a second."
 ) {
-    private val delay by NumberSetting("Delay", 1, 1..4, 1, desc = "How long to wait between blocks while you hold right click. The game itself waits 4 ticks; 1 puts one down every tick.", unit = " ticks")
+    private val delay by NumberSetting("Delay", 2, 1..4, 1, desc = "How long to wait between blocks while you hold right click. The game itself waits 4 ticks; 1 puts one down every tick.", unit = " ticks")
     private val blocksOnly by BooleanSetting("Blocks Only", true, desc = "Only speeds up placing blocks. Turn it off and anything you hold right click on goes at the same rate.")
 
     // vanilla right click cooldown

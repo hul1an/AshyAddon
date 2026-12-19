@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3
 object Stasis : Module(
     name = "(A) Stasis",
     category = Categories.MOVEMENT,
-    description = "Freezes you in place and holds previous knockback until released."
+    description = "Freezes you in place and holds previous knockback until released. Hanging in the air is a ban risk."
 ) {
     private var held = false
     private var saved: Vec3 = Vec3.ZERO

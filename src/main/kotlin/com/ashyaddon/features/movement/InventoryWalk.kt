@@ -29,9 +29,9 @@ import kotlin.math.sin
 object InventoryWalk : Module(
     name = "(A) Inventory Walk",
     category = Categories.MOVEMENT,
-    description = "Allows you to move while inside an inventory."
+    description = "Allows you to move while inside an inventory. Moving with a menu open is a ban risk."
 ) {
-    private val jolt by BooleanSetting("Jolt", true, desc = "Keeps the menu open longer than it normally stays. Off, it shuts after about half a second.")
+    private val jolt by BooleanSetting("Jolt", false, desc = "Keeps the menu open longer by making the server correct your position over and over, which is easy to spot. Off, it shuts after about half a second.")
     private val joltStrength by NumberSetting("Jolt Strength", 0.2, 0.02..1.0, 0.01, desc = "How strong Jolt is. Higher keeps the menu open longer.").withDependency { jolt }
     private val steer by BooleanSetting("Steer", true, desc = "Lets the movement keys change direction while the menu is open. Off, you carry on the way you were already going.")
 
