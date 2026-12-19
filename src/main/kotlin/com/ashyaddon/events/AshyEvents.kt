@@ -28,6 +28,9 @@ interface MotionEvent : Event {
     object Post : MotionEvent
 }
 
+/** Before a frame is drawn. */
+class FrameEvent(val partialTick: Float) : Event
+
 /** After a container screen has drawn, for overlays that sit on top of it. */
 class ContainerOverlayEvent(val screen: AbstractContainerScreen<*>, val graphics: GuiGraphicsExtractor) : Event
 
@@ -64,6 +67,11 @@ object AshyEvents {
     @JvmStatic
     fun chatShown(message: Component) {
         ChatShownEvent(message.string.noControlCodes).postAndCatch()
+    }
+
+    @JvmStatic
+    fun frame() {
+        FrameEvent(mc.deltaTracker.getGameTimeDeltaPartialTick(true)).postAndCatch()
     }
 
     @JvmStatic

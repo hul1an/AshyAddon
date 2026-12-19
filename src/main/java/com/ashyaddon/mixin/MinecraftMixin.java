@@ -1,5 +1,6 @@
 package com.ashyaddon.mixin;
 
+import com.ashyaddon.events.AshyEvents;
 import com.ashyaddon.features.movement.Blink;
 import com.ashyaddon.features.render.PlayerEsp;
 import com.ashyaddon.utils.ClickGuard;
@@ -36,8 +37,9 @@ public abstract class MinecraftMixin {
     }
 
     @Inject(method = "renderFrame", at = @At("HEAD"))
-    private void ashy$blinkFrame(CallbackInfo ci) {
+    private void ashy$frame(CallbackInfo ci) {
         TickBlink.onFrame();
+        AshyEvents.frame();
     }
 
     @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
