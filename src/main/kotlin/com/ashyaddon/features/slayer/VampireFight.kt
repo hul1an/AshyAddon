@@ -10,6 +10,7 @@ import net.minecraft.client.KeyMapping
 import net.minecraft.client.player.ClientInput
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.EntityHitResult
@@ -133,7 +134,8 @@ internal class VampireFight(
 
     private fun engage(self: LocalPlayer, targets: List<Entity>, bothButtons: Boolean, walk: Boolean = true) {
         val target = pick(self, targets)
-        if (walk) walker.walk(self, target.position(), STAND_OFF)
+        // a spring's feet are under the floor
+        if (walk) walker.walk(self, if (target is ArmorStand) target.eyePosition else target.position(), STAND_OFF)
         aim.at(target)
         val now = System.currentTimeMillis()
         val hit = (mc.hitResult as? EntityHitResult)?.entity

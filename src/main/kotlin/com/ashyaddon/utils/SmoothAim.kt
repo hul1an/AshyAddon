@@ -2,6 +2,7 @@ package com.ashyaddon.utils
 
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.phys.Vec3
 import kotlin.math.atan2
 import kotlin.math.exp
@@ -72,7 +73,7 @@ class SmoothAim(private val time: () -> Double) {
         val now = System.nanoTime()
         val seconds = ((now - lastNanos) / 1.0E9).coerceAtMost(0.05)
         lastNanos = now
-        val error = target?.let { toTarget(self, it.getPosition(partialTick), it.bbWidth, it.bbHeight, partialTick) }
+        val error = target?.let { toTarget(self, it.getPosition(partialTick), it.bbWidth, it.bbHeight, partialTick, it is ArmorStand) }
             ?: spot?.let { toTarget(self, it, 0.6f, 1.8f, partialTick) }
             ?: heading?.let { doubleArrayOf(RotationUtils.wrapDegrees(it - self.yRot).toDouble(), (WALK_PITCH - self.xRot).toDouble()) } ?: return
         val mouseStep = RotationUtils.gcd().toDouble()
@@ -83,10 +84,11 @@ class SmoothAim(private val time: () -> Double) {
     }
 
     /** How far the crosshair is off the middle part of a target; nothing while it's anywhere on it, so a close target doesn't shake the aim. */
-    private fun toTarget(self: LocalPlayer, feet: Vec3, width: Float, height: Float, partialTick: Float): DoubleArray {
+    private fun toTarget(self: LocalPlayer, feet: Vec3, width: Float, height: Float, partialTick: Float, headOnly: Boolean = false): DoubleArray {
         val eye = self.getEyePosition(partialTick)
-        val high = RotationUtils.look(eye, feet.add(0.0, height * 0.75, 0.0))
-        val low = RotationUtils.look(eye, feet.add(0.0, height * 0.35, 0.0))
+        // an armor stand that shows a head usually has the rest of it in the ground
+        val high = RotationUtils.look(eye, feet.add(0.0, height * (if (headOnly) 0.95 else 0.75), 0.0))
+        val low = RotationUtils.look(eye, feet.add(0.0, height * (if (headOnly) 0.75 else 0.35), 0.0))
         val slack = Math.toDegrees(atan2(width * 0.25, hypot(feet.x - eye.x, feet.z - eye.z)))
         return doubleArrayOf(
             outside(RotationUtils.wrapDegrees(high[0] - self.yRot).toDouble(), slack),
