@@ -19,6 +19,13 @@ internal class AreaPicker {
         current = null
     }
 
+    /** Who was where doesn't hold in another lobby. */
+    fun newLobby() {
+        crowdedSince.clear()
+        busyAt.clear()
+        current = null
+    }
+
     /** We couldn't get to it. */
     fun fail(name: String) {
         failed += name

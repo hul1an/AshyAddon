@@ -18,7 +18,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /** Where the Bloodfiend is and what he has out, also while he's a bat, up in the air or has no body at all. */
-internal class BossWatch(private val slamLock: () -> Double, private val phaseSkip: () -> Double) {
+internal class BossWatch(private val phaseSkip: () -> Double) {
     private class Skull(val at: Vec3, val tick: Int)
 
     var springs: List<Entity> = emptyList()
@@ -31,10 +31,11 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
         private set
     var mania = false
         private set
-    /** On his feet, so he can be walked at and hit. */
+    /** In his own body and in reach, so he can be walked at and hit. */
     var standing = true
         private set
-    var stonewrath = false
+    /** Up in the air for Stonewrath, aiming at us and then coming down. */
+    var slamming = false
         private set
     /** He's picked where to slam, so it's time to get out. */
     var locked = false
@@ -52,15 +53,9 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
     private var last: Vec3? = null
     private var lastFlier: Entity? = null
     private var floorY = Double.MAX_VALUE
-    private var feetTicks = 0
+    private var goneTicks = 0
+    private var takeoffAt = 0
     private var airTicks = 0
-    private var high = false
-    private var tagged = false
-    private var rose = false
-    private var wrathTicks = 0
-    private var aimTicks = 0
-    private var restUntil = 0
-    private val clicks = SlamClicks()
     private val tagLog = TagLog()
     private var missing = 0
     private var ticks = 0
@@ -75,8 +70,6 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
         health = Double.MAX_VALUE
         mania = false
         missing = 0
-        restUntil = 0
-        clicks.reset()
         tagLog.reset()
         ticks = 0
         lose()
@@ -84,17 +77,16 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
 
     private fun lose() {
         standing = true
-        airTicks = 0
-        high = false
-        stonewrath = false
+        slamming = false
         locked = false
-        tagged = false
+        goneTicks = 0
+        takeoffAt = 0
+        airTicks = 0
         bat = null
         landing = null
         last = null
         lastFlier = null
         floorY = Double.MAX_VALUE
-        feetTicks = 0
     }
 
     fun tick(self: LocalPlayer, sighting: SlayerBoss.Sighting?) {
@@ -118,66 +110,47 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
 
         val ground = Ground(self.level())
         val floor = ground.below(at).takeIf { it !== at }
-        follow(at, floor, shown)
         surroundings(self, at, body, ground)
-        slam(self)
+        if (shown && !slamming && floor != null && at.y - floor.y <= UP) floorY = floor.y
+        stonewrath(self, at)
+        standing = mania || shown && !slamming
         landing = if (standing) at else {
             val ahead = at.add(moved.x * LEAD, 0.0, moved.z * LEAD)
             ground.below(ahead).takeIf { it !== ahead } ?: floor ?: at
         }
-        if (!standing && airTicks % LOG_TICKS == 1) record(self, "off the ground for $airTicks ticks")
-        if (airTicks > LOST_TICKS) if (shown) floorY = at.y else lose()
+        goneTicks = if (shown || mania) 0 else goneTicks + 1
+        if (goneTicks > LOST_TICKS) lose()
     }
 
-    private fun follow(at: Vec3, floor: Vec3?, shown: Boolean) {
-        // counted from where he took off, since he can fly up into the room above; a few ticks on a floor means he's landed on that one
-        feetTicks = if (shown && floor != null && at.y - floor.y < ON_FLOOR) feetTicks + 1 else 0
-        if (feetTicks >= LANDED_TICKS || shown && airTicks == 0 && floor != null && at.y - floor.y <= UP) floorY = floor!!.y
-        standing = mania || shown && at.y - floorY <= UP
-        if (standing) {
-            airTicks = 0
-            high = false
-        } else {
-            airTicks++
-            if (bat == null && at.y - floorY > SLAM_HEIGHT) high = true
-        }
-    }
-
-    /** Any one sign will do: his name tag says so, the clicks climb, or he's seen well up in the air. */
-    private fun slam(self: LocalPlayer) {
-        if (!stonewrath) {
-            val sign = if (tagged) "name tag" else if (clicks.climbing) "clicks" else if (high) "height" else return
-            if (mania || ticks < restUntil) return
-            stonewrath = true
+    /** His tag counts down to the take-off. Then he aims at us for about 4 seconds, locks on with a lever click, and comes down 2.5 after that. */
+    private fun stonewrath(self: LocalPlayer, at: Vec3) {
+        if (!slamming) {
+            // the height is for when we only start watching with him up there already
+            if ((takeoffAt == 0 || ticks < takeoffAt) && (bat != null || at.y - floorY < HIGH)) return
+            slamming = true
             locked = false
-            rose = false
-            wrathTicks = 0
-            aimTicks = 0
-            record(self, "Stonewrath by $sign")
+            takeoffAt = 0
+            airTicks = 0
+            record(self, "Stonewrath take-off")
         }
-        wrathTicks++
-        if (airTicks >= ROSE_TICKS) rose = true
-        if (!standing || clicks.climbing) aimTicks++
-        // with the clicks to go by, the time is only there in case their end is missed
-        if (!locked && (clicks.levelled || aimTicks > slamLock() * 20 + if (clicks.climbing) SPARE_TICKS else 0)) {
-            locked = true
-            record(self, "locked on after $aimTicks ticks")
-        }
-        val landed = rose && standing
-        if (!landed && wrathTicks < LOST_TICKS && (tagged || clicks.climbing || !standing)) return
-        stonewrath = false
-        if (!landed && !locked) return
+        airTicks++
+        if (!locked && airTicks > LOCK_TICKS) lock(self, "time")
+        if (airTicks < RISE_TICKS || at.y - floorY > UP && airTicks < SLAM_TICKS) return
+        slamming = false
         // what the slam missed gets back up as a new Clotgoyle
         died.clear()
-        restUntil = ticks + REST_TICKS
+        record(self, "Stonewrath landed after $airTicks ticks")
     }
 
-    /** A sound the server played. Ones from someone else's fight are left out. */
-    fun hear(self: LocalPlayer, sound: String, pitch: Float, from: Vec3) {
-        val at = last ?: return
-        val near = minOf(from.distanceTo(at), from.distanceTo(self.position()))
-        val others = SlayerBoss.sightings().filter { it.part() == SlayerBoss.Part.BLOODFIEND && !it.mine() }
-        if (near <= HEAR && others.none { it.body().position().distanceTo(from) < near }) clicks.hear(sound, pitch)
+    private fun lock(self: LocalPlayer, sign: String) {
+        locked = true
+        record(self, "Stonewrath locked on by $sign after $airTicks ticks")
+    }
+
+    /** A sound the server played. */
+    fun hear(self: LocalPlayer, sound: String, from: Vec3) {
+        if (!slamming || locked || airTicks < AIM_TICKS || sound != "block.lever.click") return
+        if (minOf(from.distanceTo(last ?: return), from.distanceTo(self.position())) <= HEAR) lock(self, "click")
     }
 
     private fun surroundings(self: LocalPlayer, at: Vec3, body: Entity?, ground: Ground) {
@@ -188,8 +161,9 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
 
         val tags = near.filter { it !is LivingEntity || it is ArmorStand }
             .mapNotNull { tag -> SlayerBoss.nametagText(tag)?.let { tag to it } }
-        tagLog.update(tags.filter { (tag, text) -> text.isNotEmpty() && (flat(tag.position(), at) <= TAG_RANGE || "Clotgoyle" in text) }.associate { (tag, text) -> tag.id to text }, ticks, health)
-        tagged = tags.any { (_, text) -> "STONEWRATH" in text.uppercase() }
+        tagLog.update(tags.filter { (tag, text) -> text.any { !it.isDigit() } && (flat(tag.position(), at) <= TAG_RANGE || "Clotgoyle" in text) }.associate { (tag, text) -> tag.id to text }, ticks, health)
+        tags.filter { (tag, _) -> flat(tag.position(), at) <= TAG_RANGE }.firstNotNullOfOrNull { (_, text) -> STONEWRATH.find(text) }
+            ?.let { takeoffAt = ticks + (it.groupValues[1].toDouble() * 20).toInt() + 1 }
         val now = tags.filter { (_, text) -> "Clotgoyle" in text && "Cadaver" !in text }
             .mapNotNull { (tag, _) -> bodyUnder(tag, body) }.associateBy { it.id }
         now.keys.forEach {
@@ -224,14 +198,11 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
         return NickLookups.skinHash(textures) == SPRING_SKIN
     }
 
-    /** Writes what's around him to the game log: no source says what Stonewrath and the bat look like to the client. Leaves players out. */
+    /** Writes a step of Stonewrath to the game log, next to the tags. */
     fun record(self: LocalPlayer, why: String) {
         val at = last ?: return
-        val around = self.level().getEntities(self, AABB.ofSize(at, 16.0, 40.0, 16.0)) { !isRealPlayer(it) }.joinToString {
-            val from = it.position().subtract(at)
-            "${it.type.descriptionId.substringAfterLast('.')}${if (it.isInvisible) " (invisible)" else ""} '${SlayerBoss.nametagText(it).orEmpty()}' %.1f %.1f %.1f".format(from.x, from.y, from.z)
-        }
-        OdinMod.logger.info("[Vampire Macro] $why: boss ${lastFlier?.type?.descriptionId ?: "gone"}, ${"%.1f".format(at.y - floorY)} up, skulls ${skulls.size}, Clotgoyles ${clotgoyles.size}; $around; heard $clicks")
+        val skull = skulls.minOfOrNull { flat(it, self.position()) }?.let { ", nearest %.1f away".format(it) }.orEmpty()
+        OdinMod.logger.info("[Vampire Macro] $why: ${"%.1f".format(at.y - floorY)} up, ${clotgoyles.size} Clotgoyles, ${skulls.size} skulls$skull")
     }
 
     private companion object {
@@ -241,20 +212,19 @@ internal class BossWatch(private val slamLock: () -> Double, private val phaseSk
         const val BAT_RANGE = 10.0
         // higher than a jump or a knock goes
         const val UP = 1.5
-        const val SLAM_HEIGHT = 3.0
         const val TAG_HEIGHT = 2.0
         const val TAG_RANGE = 3.0
-        const val ROSE_TICKS = 4
-        const val SPARE_TICKS = 20
-        const val REST_TICKS = 40
+        const val HIGH = 8.0
+        const val RISE_TICKS = 40
+        const val AIM_TICKS = 50
+        const val LOCK_TICKS = 90
+        const val SLAM_TICKS = 160
         const val HEAR = 20.0
-        const val ON_FLOOR = 0.1
-        const val LANDED_TICKS = 5
         const val LOST_TICKS = 200
         const val MANIA_TICKS = 20
-        const val SKULL_TICKS = 400
+        const val SKULL_TICKS = 600
         const val LEAD = 3.0
-        const val LOG_TICKS = 10
+        val STONEWRATH = Regex("STONEWRATH ([\\d.]+)s")
     }
 }
 

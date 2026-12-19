@@ -21,10 +21,12 @@ import com.odtheking.odin.events.PacketEvent
 import com.odtheking.odin.events.core.on
 import com.odtheking.odin.events.core.onReceive
 import com.odtheking.odin.features.Module
+import com.odtheking.odin.utils.noControlCodes
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.Connection
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
 import net.minecraft.network.protocol.game.ClientboundSoundPacket
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket
 import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket
 import net.minecraft.world.phys.Vec3
@@ -37,8 +39,8 @@ object VampireMacro : Module(
 ) {
     private val cps by NumberSetting("CPS", 9.0, 4.0..11.5, 0.5, desc = "Clicks a second on the boss, its Clotgoyles and the Killer Spring.")
     private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim turns onto the target. Lower is smoother.", unit = "%")
-    private val slamLock by NumberSetting("Leave Skulls After", 2.2, 1.0..4.0, 0.1, desc = "How long to stand on the skulls for Stonewrath if its clicks aren't heard. Otherwise it leaves when the clicks stop rising.", unit = "s")
     private val phaseSkip by NumberSetting("Phase Skip Threshold", 950.0, 0.0..1500.0, 50.0, desc = "Killer Springs and Clotgoyles that show up with the boss below this much health are ignored, to just finish him. 0 never ignores them.", unit = " HP")
+    private val minRift by NumberSetting("Minimum Rift Time", 0.0, 0.0..30.0, 1.0, desc = "With less Rift time than this left at 2 kills to go, it swaps lobbies before spawning the boss. Coming back takes another Dimensional Infusion. 0 never swaps.", unit = "m")
     private val area by ChoiceSetting("Fight Area", FREE, "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. $FREE takes the nearest one without other players or their bosses in it.") { listOf(FREE, NEBULA_SPOT) + spots.keys }
     private var areaName by StringSetting("Area Name", "", 24, desc = "What to call the area you're adding.", placeholder = "Basement")
     private val addArea by ActionSetting("Add Area Here", desc = "Saves where you're standing under the name above. The same name again moves it.") { addSpot() }
@@ -48,6 +50,7 @@ object VampireMacro : Module(
     private enum class State(val says: String) {
         STARTING(""),
         FARMING("Nebula is farming vampires."),
+        SWAPPING("Rift time is low, swapping lobbies before the boss."),
         SPAWNING("Almost there, spawning the boss in a fight area."),
         FIGHTING("Boss is up, fighting it."),
         CALLING("Calling Maddox.")
@@ -57,10 +60,11 @@ object VampireMacro : Module(
     private const val NEBULA_SPOT = "Nebula's Spot"
     private const val NEBULA = "n macro Vampiric Melon Macro"
 
-    private val fight = VampireFight({ cps }, { aimSpeed }, { slamLock }, { phaseSkip })
+    private val fight = VampireFight({ cps }, { aimSpeed }, { phaseSkip })
     private val call = MaddoxCall()
     private val progress = QuestProgress()
     private val picker = AreaPicker()
+    private val riftTime = RiftTime()
     private var state = State.STARTING
     private var since = 0L
     private var nebulaOn = false
@@ -70,6 +74,10 @@ object VampireMacro : Module(
     private var resendAt = 0L
     private var areaReached = false
     private var walkingSince = 0L
+    private var swapped = false
+    private var leftRift = false
+    private var leaveTries = 0
+    private var nextLeave = 0L
     private var questStarted = false
     private var noQuestTicks = 0
     private var bossId = -1
@@ -99,9 +107,14 @@ object VampireMacro : Module(
                     if (boss != null && System.currentTimeMillis() - since > BODY_MS) go(State.FIGHTING)
                     // the sidebar takes a moment to fill in after a trip
                     else if (noQuestTicks > SIDEBAR_TICKS) go(State.CALLING)
-                    else if ((progress.killsLeft() ?: return@on) <= KILLS_LEFT && picker.any(areas())) go(State.SPAWNING)
+                    else if ((progress.killsLeft() ?: return@on) <= KILLS_LEFT) {
+                        if (!swapped && (riftTime.seconds ?: Int.MAX_VALUE) < minRift * 60) go(State.SWAPPING)
+                        else if (picker.any(areas())) go(State.SPAWNING)
+                    }
                 }
+                State.SWAPPING -> swapTick()
                 State.SPAWNING -> {
+                    if (boss != null) return@on go(State.FIGHTING)
                     val areas = areas()
                     val before = picker.current
                     val picked = picker.pick(self, areas)
@@ -110,8 +123,7 @@ object VampireMacro : Module(
                         walkingSince = System.currentTimeMillis()
                         if (picked != null) ashyMessage(if (before == null) "Going to $picked." else "Someone's at $before, going to $picked.")
                     }
-                    if (boss != null) go(State.FIGHTING)
-                    else if (picked == null) {
+                    if (picked == null) {
                         ashyMessage("Couldn't get to a fight area, so Nebula will spawn this one.")
                         go(State.FARMING)
                     } else if (!areaReached && System.currentTimeMillis() - walkingSince > WALK_MS) picker.fail(picked)
@@ -129,12 +141,14 @@ object VampireMacro : Module(
             when {
                 line.startsWith("SLAYER QUEST STARTED!") -> {
                     questStarted = true
+                    swapped = false
                     picker.reset()
                     go(State.FARMING)
                 }
                 // Nebula gets us out of jail, and the next quest is called in once it's back
                 line.startsWith("SLAYER QUEST FAILED!") && state != State.CALLING -> {
                     questStarted = false
+                    swapped = false
                     nebulaArrived = nebulaOn
                     go(State.FARMING)
                 }
@@ -147,8 +161,9 @@ object VampireMacro : Module(
                 state == State.CALLING -> call.onChat(component)
             }
         }
-        onReceive<ClientboundSoundPacket> { heard(sound.value().location().path, pitch) { Vec3(x, y, z) } }
-        onReceive<ClientboundSoundEntityPacket> { heard(sound.value().location().path, pitch) { mc.level?.getEntity(id)?.position() } }
+        onReceive<ClientboundSoundPacket> { heard(sound.value().location().path) { Vec3(x, y, z) } }
+        onReceive<ClientboundSoundEntityPacket> { heard(sound.value().location().path) { mc.level?.getEntity(id)?.position() } }
+        onReceive<ClientboundSystemChatPacket> { if (overlay) riftTime.onActionBar(content.string.noControlCodes) }
         on<ChatShownEvent> {
             val line = message.trim()
             if (!line.startsWith("NebulaClient") || "Vampiric Melon Macro:" !in line) return@on
@@ -158,6 +173,8 @@ object VampireMacro : Module(
                 "Macro: Enabled" in line -> {
                     nebulaOn = true
                     nebulaArrived = true
+                    // it only says this once it's back at the vampires, and it must not get to kill any
+                    if (state == State.SWAPPING && leftRift) mc.schedule { if (state == State.SWAPPING) swapDone() }
                 }
                 else -> return@on
             }
@@ -174,6 +191,12 @@ object VampireMacro : Module(
             } else if (state == State.CALLING) call.sawPacket(packet)
         }
         on<WorldChangeEvent> {
+            riftTime.reset()
+            if (state == State.SWAPPING) {
+                if (!leftRift) nextLeave = System.currentTimeMillis() + LOAD_MS
+                leftRift = true
+                return@on
+            }
             // Nebula changes worlds itself on its way to the vampires
             if (state != State.FARMING) return@on stop("you changed worlds")
             questStarted = false
@@ -196,6 +219,7 @@ object VampireMacro : Module(
         resendAt = 0
         questStarted = false
         nebulaArrived = false
+        swapped = false
         picker.reset()
         fight.reset()
     }
@@ -208,9 +232,33 @@ object VampireMacro : Module(
         super.onDisable()
     }
 
-    private fun heard(sound: String, pitch: Float, from: () -> Vec3?) {
+    private fun heard(sound: String, from: () -> Vec3?) {
         if (state != State.FIGHTING) return
-        mc.execute { fight.hear(mc.player ?: return@execute, sound, pitch, from() ?: return@execute) }
+        mc.execute { fight.hear(mc.player ?: return@execute, sound, from() ?: return@execute) }
+    }
+
+    /** Out to the hub, then Nebula takes us back into a fresh Rift. */
+    private fun swapTick() {
+        val now = System.currentTimeMillis()
+        if (now - since > SWAP_MS) return stop("Nebula didn't get back to the vampires after swapping lobbies")
+        if (now < nextLeave) return
+        if (leftRift) {
+            // once; from here its replies decide when to send it again
+            nextLeave = Long.MAX_VALUE
+            return nebula(true)
+        }
+        if (leaveTries++ == LEAVE_TRIES) {
+            ashyMessage("Couldn't leave the Rift, so the boss is spawned in this lobby.")
+            return swapDone()
+        }
+        nextLeave = now + LEAVE_MS
+        mc.connection?.sendCommand("hub")
+    }
+
+    private fun swapDone() {
+        swapped = true
+        picker.newLobby()
+        go(if (picker.any(areas())) State.SPAWNING else State.FARMING)
     }
 
     private fun fightTick(self: LocalPlayer, boss: SlayerBoss.Sighting?) {
@@ -241,6 +289,10 @@ object VampireMacro : Module(
         resendAt = 0
         noQuestTicks = 0
         areaReached = false
+        leftRift = false
+        leaveTries = 0
+        // Nebula has to be off before we leave
+        nextLeave = since + NEBULA_OFF_MS
         // Auto-Slayer starts the next quest by itself if it's on
         if (next == State.CALLING) call.start(AUTO_SLAYER_MS)
         ashyMessage(next.says)
@@ -292,6 +344,11 @@ object VampireMacro : Module(
     private const val RESEND_MS = 700L
     private const val REPLY_MS = 1000L
     private const val WALK_MS = 120_000L
+    private const val NEBULA_OFF_MS = 1000L
+    private const val LEAVE_MS = 8000L
+    private const val LEAVE_TRIES = 3
+    private const val LOAD_MS = 4000L
+    private const val SWAP_MS = 180_000L
     private const val KILLS_LEFT = 2.0
     private const val SIDEBAR_TICKS = 100
     private const val GUESS_TICKS = 40
