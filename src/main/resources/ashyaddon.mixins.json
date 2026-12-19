@@ -40,6 +40,8 @@
     "ParticleEngineMixin",
     "PlayerMixin",
     "ProjectionMixin",
-    "ScreenEffectRendererMixin"
+    "RenderSectionRegionMixin",
+    "ScreenEffectRendererMixin",
+    "SodiumLevelSliceMixin"
   ]
 }
