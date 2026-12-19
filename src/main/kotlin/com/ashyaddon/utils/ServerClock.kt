@@ -34,8 +34,6 @@ object ServerClock {
         onNext.add(callback)
     }
 
-    fun pinging() = filled > 0
-
     fun msSinceTick() = if (filled == 0) -1.0 else (System.nanoTime() - lastNanos) / 1_000_000.0
 
     fun stalled() = filled >= 3 && msSinceTick() > STALL_MS

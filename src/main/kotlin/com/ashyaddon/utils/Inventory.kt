@@ -37,8 +37,6 @@ object InvActions {
         mc.gameMode?.handleContainerInput(containerId, slot, button, input, player)
     }
 
-    fun clickRaw(containerId: Int, slot: Int, input: ContainerInput) = click(containerId, slot, 0, input)
-
     fun onContainer(containerId: Int, name: String) {
         titled = containerId
         title = name

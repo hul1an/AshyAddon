@@ -100,12 +100,6 @@ object SilentAim {
 
     fun heldBy(claimant: Any) = active && owner === claimant
 
-    fun holder(): String = when {
-        !active -> "free"
-        owner == null -> "unowned"
-        else -> (owner as? Class<*>)?.simpleName ?: owner!!::class.java.simpleName
-    }
-
     fun sentYaw(self: LocalPlayer) = if (active) yaw else self.yRot
     fun sentPitch(self: LocalPlayer) = if (active) pitch else self.xRot
     fun sentEye(self: LocalPlayer) = Vec3(self.xLast, self.yLast + self.eyeHeight, self.zLast)
