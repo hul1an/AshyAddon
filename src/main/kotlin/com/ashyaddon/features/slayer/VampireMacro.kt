@@ -16,6 +16,7 @@ import com.odtheking.odin.clickgui.settings.impl.ActionSetting
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.MapSetting
 import com.odtheking.odin.clickgui.settings.impl.NumberSetting
+import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
 import com.odtheking.odin.clickgui.settings.impl.StringSetting
 import com.odtheking.odin.events.LevelEvent
 import com.odtheking.odin.events.MessageEvent
@@ -39,8 +40,9 @@ import net.minecraft.world.phys.Vec3
 object VampireMacro : Module(
     name = "(A) Vampire Macro",
     category = Categories.SLAYER,
-    description = "Runs tier IV Vampire Slayer with Nebula."
+    description = "Runs tier IV and V Vampire Slayer with Nebula."
 ) {
+    private val tier by SelectorSetting("Boss Tier", Tier.IV, desc = "Which quest to start with Maddox.")
     private val cps by NumberSetting("CPS", 9.0, 4.0..11.5, 0.5, desc = "Clicks a second on the boss, its Clotgoyles and the Killer Spring.")
     private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim turns onto the target. Lower is smoother.", unit = "%")
     private val phaseSkip by NumberSetting("Phase Skip Threshold", 950.0, 0.0..1500.0, 50.0, desc = "Killer Springs and Clotgoyles that show up with the boss below this much health are ignored, to just finish him. 0 never ignores them.", unit = " HP")
@@ -55,6 +57,8 @@ object VampireMacro : Module(
     private val removeArea by ActionSetting("Remove Picked Area", desc = "Deletes the area picked in Fight Area.") { removeSpot() }
     private val packetLog by BooleanSetting("Packet Log", false, desc = "Writes every boss fight to logs/ashyaddon in your game folder, for tuning the macro. Keeps the last 20.")
     private val spots by MapSetting("Boss Spots", mutableMapOf<String, List<Double>>())
+
+    private enum class Tier { IV, V }
 
     private enum class State(val says: String) {
         STARTING(""),
@@ -71,7 +75,7 @@ object VampireMacro : Module(
 
     private val survival = VampireSurvival({ autoHeal }, { healBelow }, { autoIce }, { iceLead })
     private val fight = VampireFight({ cps }, { aimSpeed }, { phaseSkip }) { survival.busy }
-    private val call = MaddoxCall()
+    private val call = MaddoxCall { tier.name }
     private val progress = QuestProgress()
     private val picker = AreaPicker()
     private val riftTime = RiftTime()

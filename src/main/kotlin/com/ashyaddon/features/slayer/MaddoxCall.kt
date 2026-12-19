@@ -17,9 +17,16 @@ import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 import java.util.Optional
 
-/** Rings Maddox on the Badphone and clicks through his menu to a tier IV vampire quest. */
-internal class MaddoxCall {
+/** Rings Maddox on the Badphone and clicks through his menu to a vampire quest. */
+internal class MaddoxCall(private val tier: () -> String) {
     private val press = AbilityPress()
+    // furthest along first, so a menu showing two of these moves forward
+    private val steps = listOf<(Slot) -> Boolean>(
+        { name(it) == "Confirm" },
+        { slot -> slot.item.loreString.any { CLAIM.containsMatchIn(it.noControlCodes) } },
+        { name(it).endsWith("Bloodfiend ${tier()}") },
+        { name(it).endsWith("Bloodfiend") }
+    )
     private var callAt = 0L
     private var giveUpAt = 0L
     private var returnTo = -1
@@ -91,7 +98,7 @@ internal class MaddoxCall {
         }
         if (!InvActions.ready()) return null
         val slots = menu.slots.filter { it.container !is Inventory && !it.item.isEmpty }
-        val next = STEPS.firstNotNullOfOrNull { step -> slots.firstOrNull(step) }
+        val next = steps.firstNotNullOfOrNull { step -> slots.firstOrNull(step) }
         if (next == null) {
             if (now - menuAt < MENU_MS) return null
             return "I don't know this menu: " + slots.map { name(it) }.filter { it.isNotBlank() }.distinct().joinToString()
@@ -111,14 +118,6 @@ internal class MaddoxCall {
         const val MENU_MS = 4000L
         const val MAX_CLICKS = 12
         val CLAIM = Regex("click to (claim|collect|complete)", RegexOption.IGNORE_CASE)
-
-        // furthest along first, so a menu showing two of these moves forward
-        val STEPS = listOf<(Slot) -> Boolean>(
-            { name(it) == "Confirm" },
-            { slot -> slot.item.loreString.any { CLAIM.containsMatchIn(it.noControlCodes) } },
-            { name(it).endsWith("Bloodfiend IV") },
-            { name(it).endsWith("Bloodfiend") }
-        )
 
         fun name(slot: Slot) = slot.item.hoverName.string.noControlCodes.trim()
     }
