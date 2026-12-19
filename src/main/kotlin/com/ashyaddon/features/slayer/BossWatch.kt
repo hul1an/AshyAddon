@@ -193,7 +193,8 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
             graves.add(it)
         }
         alive = now
-        clotgoyles = now.values.filter { ignored[it.id] == false }
+        // ones he has left behind aren't worth leaving him for
+        clotgoyles = now.values.filter { ignored[it.id] == false && flat(it.position(), at) <= WITH_HIM }
 
         died.values.removeIf { ticks - it.tick > SKULL_TICKS }
         graves.removeIf { ticks - it.tick > SKULL_TICKS }
@@ -205,6 +206,8 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
 
     /** Marks a new mob as his. Whose it is can't be told later on: another boss has no body to go by while it's a bat. */
     private fun claim(one: Entity, at: Vec3, body: Entity?, late: Boolean) {
+        // the basement is right under the castle, and other fights go on there
+        if (abs(one.y - floorY) > FLOOR) return
         if (one.id !in ignored && one.tickCount <= NEW_TICKS && closest(one, at, body)) ignored[one.id] = late
     }
 
@@ -216,7 +219,7 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
 
     /** Someone else's fight next door has its own springs and Clotgoyles. */
     private fun closest(entity: Entity, at: Vec3, body: Entity?) = SlayerBoss.sightings().none {
-        it.part() == SlayerBoss.Part.BLOODFIEND && it.body() !== body && !it.owned() &&
+        it.part() == SlayerBoss.Part.BLOODFIEND && it.body() !== body && !it.owned() && entity.y - it.body().y <= FLOOR &&
             flat(it.body().position(), entity.position()) < flat(at, entity.position())
     }
 
@@ -258,6 +261,8 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         const val SPRING_NEW = 13.0
         const val NEW_TICKS = 60
         const val GRAVE = 2.5
+        const val FLOOR = 5.0
+        const val WITH_HIM = 12.0
         val STONEWRATH = Regex("STONEWRATH ([\\d.]+)s")
         // Resurrect gets the dead ones back up
         val CLOTTING = Regex("(?:CLOTTING|RESURRECT) ([\\d.]+)s")
