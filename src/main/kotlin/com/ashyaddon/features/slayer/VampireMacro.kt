@@ -123,6 +123,11 @@ object VampireMacro : Module(
                     go(State.FARMING)
                 }
                 state == State.FIGHTING && (line.startsWith("NICE! SLAYER BOSS SLAIN!") || line.startsWith("SLAYER QUEST COMPLETE!")) -> go(State.CALLING)
+                // the sidebar can leave a quest out until its first kill
+                state == State.CALLING && line.startsWith("You already have an active Slayer Quest!") -> {
+                    questStarted = true
+                    go(State.FARMING)
+                }
                 state == State.CALLING -> call.onChat(component)
             }
         }
