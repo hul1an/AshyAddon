@@ -78,7 +78,7 @@ internal class BossTimers {
     fun clawCheck(now: Long, far: Double) = clawsEnd(now) + flight(far) - ping
 
     /** No claws to be caught by between two times. */
-    fun noClaws(now: Long, from: Long, to: Long, far: Double) = clawAim(now).let { it == 0L || to < it - 150 || from > clawCheck(now, far) + ping + 50 }
+    fun noClaws(now: Long, from: Long, to: Long, far: Double) = clawAim(now).let { it == 0L || to < it - 150 || from > clawCheck(now, far) + ping + 250 }
 
     /** How long after the countdown they've flown [far] blocks. */
     private fun flight(far: Double) = (far / CLAWS_SPEED * 1000).toLong() - LAUNCH_MS
@@ -149,6 +149,8 @@ internal class BossTimers {
                 val knocked = if (claw == null) 0.0 else clawChance * if (i > 0 || !ringUp) KNOCKED_OFF else late(backToRing(self, boss.position(), speed), at - claw - ping)
                 hits.add(Hit("Mania", at, PULSE[tier], maxOf(ring, knocked, 0.05)))
             }
+            // the coal still hurts for a second, so a knock off the ring then counts too
+            for (claw in clawHits) if (pulses().any { claw - it in 0..COAL_MS } && backToRing(self, boss.position(), speed) > 0) hits.add(Hit("the coal", claw + KNOCK_OFF_MS, PULSE[tier], clawChance))
         }
         if (stonewrath.endsAt > 0) {
             val at = stonewrath.endsAt + SLAM_MS
@@ -177,7 +179,8 @@ internal class BossTimers {
             // standing outside the circle says the same, for less
             "Mania" -> if (hearts > OUTSIDE[tier]) {
                 val off = pulses().map { now - it }.minBy { abs(it) }
-                if (abs(off) < LEARN_MS) pulseLate += off / 2
+                // later on it's from stepping onto the coal
+                if (abs(off) < PULSE_LEARN_MS) pulseLate += off / 2
             }
         }
     }
@@ -247,7 +250,7 @@ internal class BossTimers {
 
         private const val CLAWS_EVERY_MS = 7050L
         // the line he throws them along is set this long before his countdown ends
-        private const val AIM_MS = 90L
+        private const val AIM_MS = 30L
         // they'd have left his middle this long before it ends, at 15 blocks a second
         private const val LAUNCH_MS = 250L
         private const val CLAWS_SPEED = 15.0
@@ -273,6 +276,9 @@ internal class BossTimers {
         private const val RING_LOOK = 8
         private const val AIR_TICKS = 20
         private const val BLOCKS_PER_SPEED = 43.17
+        private const val COAL_MS = 1000L
+        private const val KNOCK_OFF_MS = 400L
+        private const val PULSE_LEARN_MS = 200L
         private const val LEARN_MS = 600L
         private const val LOOK_MS = 250L
         private const val LOST_MS = 3000L

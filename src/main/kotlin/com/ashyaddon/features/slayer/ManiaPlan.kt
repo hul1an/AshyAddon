@@ -34,6 +34,7 @@ internal class ManiaPlan(private val timers: BossTimers) {
     private var wasKnown = false
     private var side = 0
     private var sideR = 0.0
+    private var stoppedAt = 0L
 
     /** Milliseconds we could lose on the way and still be on the ring in time. */
     var spare = Long.MAX_VALUE
@@ -57,14 +58,15 @@ internal class ManiaPlan(private val timers: BossTimers) {
         val ground = Ground(self.level())
         val from = self.position()
         val speed = timers.walkSpeed(self)
+        val run = if (self.isSprinting) speed else speed * SPRINT
         readRing(self, boss, now)
-        // the server looks at the block under us a ping before we see the pulse
+        // the server looks at the block under us a ping before we see the pulse, and keeps looking until the next ring is up
         val looks = shownAt + SHOWN_MS - ping
-        val known = ring >= 0 && now < looks + AFTER_MS
+        val known = ring >= 0 && now < shownAt + SHOWN_MS + COAL_MS + AFTER_MS
         spare = if (known && now < looks) looks - now - (spot?.let { flat(from, it) } ?: 0.0).let { (it / speed * 1000).toLong() } - START_MS else Long.MAX_VALUE
-        timers.pulseSeen(if (ring < 0) 0 else shownAt + SHOWN_MS, known)
+        timers.pulseSeen(if (ring < 0) 0 else shownAt + SHOWN_MS, known && now < shownAt + SHOWN_MS)
 
-        if (sidestep(self.level(), ground, boss, from, now, known, looks, ichor != null, speed)) return
+        if (sidestep(self.level(), ground, boss, from, now, known, looks, ichor != null, run)) return
         if (known == wasKnown && --planIn > 0 && spot != null) return
         planIn = PLAN_EVERY
         wasKnown = known
@@ -73,17 +75,20 @@ internal class ManiaPlan(private val timers: BossTimers) {
         val aim = timers.clawAim(now)
         val clawsSoon = aim > 0 && aim - now < CLAWS_SOON_MS
         fun chance(place: Place): Double {
-            val aside = speed * (timers.clawCheck(now, place.r) - aim - if (ichor != null) LATE_START_MS else 0L) / 1000
-            return if (aside < MISSES_FROM || (1 downTo -1 step 2).none { runs(self.level(), ground, boss, place, it, known) }) 1.0 else hitChance(aside)
+            val aside = run * (timers.clawCheck(now, place.r) - aim - if (ichor != null) LATE_START_MS else 0L) / 1000
+            return if (aside < WORTH_IT || (1 downTo -1 step 2).none { runs(self.level(), ground, boss, place, it, known) }) 1.0 else hitChance(aside)
         }
 
+        val onRing = known && green(self.level(), from.x, from.y, from.z)
         fun cost(place: Place): Double {
             val far = flat(from, place.at)
             val reach = (far / speed * 1000).toLong() + START_MS
             var cost = far * 0.05
             if (known) {
                 cost += timers.pulseHearts * timers.late(reach.toDouble(), looks - now)
-                cost += 0.4 * abs(place.r - (FROM[ring] + TO[ring]) / 2)
+                cost += 0.4 * abs(place.r - (FROM[ring] + TO[ring]) / 2) + 0.2 * place.gaps
+                // not over the coal to get to the other side of the ring
+                if (onRing && now + reach > looks && !greenWay(self.level(), from, place.at)) cost += timers.pulseHearts
             } else cost += 0.05 * abs(place.r - MIDDLE) + place.gaps
             if (old != null && flat(old, place.at) < 1.0) cost -= 0.6
             for (spring in springs) cost += max(0.0, flat(spring, place.at) - SPRING_REACH)
@@ -111,7 +116,7 @@ internal class ManiaPlan(private val timers: BossTimers) {
                 if (!ground.clear(place.at.x, place.at.z, x, z, place.at.y + Ground.STEP, place.at.y + Ground.HEIGHT)) return cost
                 val feet = ground.stand(x, z, place.at.y - 1.1, place.at.y + Ground.STEP)
                 if (feet.isNaN()) cost += 3 * hit
-                else if (known && knock < looks && (place.r + BossTimers.KNOCK_BLOCKS > TO[ring] - EDGE || !green(self.level(), x, feet, z))) {
+                else if (known && knock < looks + COAL_MS && (place.r + BossTimers.KNOCK_BLOCKS > TO[ring] - EDGE || !green(self.level(), x, feet, z))) {
                     val back = BossTimers.KNOCK_AIR_MS + START_MS + max(0.0, place.r + BossTimers.KNOCK_BLOCKS - TO[ring] + EDGE) / speed * 1000
                     cost += timers.pulseHearts * hit * timers.late(back, looks - knock)
                 }
@@ -127,22 +132,33 @@ internal class ManiaPlan(private val timers: BossTimers) {
         else if (now < timers.clawCheck(now, best.r)) timers.clawChance = max(UNPROVEN, chance(best))
     }
 
-    /** Runs round the ring from when he takes aim until the claws are past. With an ichor in line it waits for him to have aimed first. */
+    /** Runs round him from just before he takes aim until the claws are past. With an ichor in line it waits for him to have aimed first. */
     private fun sidestep(level: Level, ground: Ground, boss: Vec3, from: Vec3, now: Long, known: Boolean, looks: Long, waits: Boolean, speed: Double): Boolean {
         val aim = timers.clawAim(now)
         val r = flat(from, boss)
         val start = aim + if (waits) AIMED_MS else -RUN_UP_MS
         val until = timers.clawCheck(now, r) + AFTER_MS
         val aside = speed * (until - AFTER_MS - aim - if (waits) LATE_START_MS else 0L) / 1000
-        // too close in there's no time for it, and getting onto the ring comes first
-        if (aim == 0L || now < start - TURN_MS || now > until || aside < MISSES_FROM || known && now < looks && !green(level, from.x, from.y, from.z)) {
+        // the ring can wait if there's time to get to it afterwards
+        val toRing = if (known) max(0.0, max(FROM[ring] + EDGE - r, r - TO[ring] + EDGE)) / speed * 1000 else 0.0
+        val stay = known && looks < until + toRing + LATER_MS
+        // too close in there's no time for it
+        if (aim == 0L || now < start - TURN_MS || now > until || now - stoppedAt < STOP_MS || side == 0 && aside < WORTH_IT || stay && !green(level, from.x, from.y, from.z)) {
+            if (side != 0) stoppedAt = now
             side = 0
             heading = null
             return false
         }
-        if (side == 0) sideR = if (known) r.coerceIn(FROM[ring] + EDGE, TO[ring] - EDGE) else r
+        if (side == 0) sideR = if (stay) r.coerceIn(FROM[ring] + EDGE, TO[ring] - EDGE) else r
         val place = Place(from, sideR)
-        if (side == 0) side = (1 downTo -1 step 2).filter { runs(level, ground, boss, place, it, known) }.maxByOrNull { openness(level, ground, boss, place, it, known) } ?: return false
+        if (side == 0) side = (1 downTo -1 step 2).filter { runs(level, ground, boss, place, it, stay) }.maxByOrNull { openness(level, ground, boss, place, it, stay) } ?: return false
+        // the run is longer than what was checked, so it ends before a hole or the coal
+        else if (now >= start && openness(level, ground, boss, place, side, stay) < BRAKE) {
+            stoppedAt = now
+            side = 0
+            heading = null
+            return false
+        }
         val next = along(boss, place, side * AHEAD)
         heading = RotationUtils.look(from, next)[0]
         if (now < start) return false
@@ -151,18 +167,18 @@ internal class ManiaPlan(private val timers: BossTimers) {
         return true
     }
 
-    /** Room to run that way round the ring without leaving it, a wall or a drop. */
-    private fun runs(level: Level, ground: Ground, boss: Vec3, place: Place, side: Int, known: Boolean) = openness(level, ground, boss, place, side, known) >= RUN
+    /** Room to run that way round him without a wall or a drop, and with [stay] without leaving the ring. */
+    private fun runs(level: Level, ground: Ground, boss: Vec3, place: Place, side: Int, stay: Boolean) = openness(level, ground, boss, place, side, stay) >= RUN
 
-    private fun openness(level: Level, ground: Ground, boss: Vec3, place: Place, side: Int, known: Boolean): Int {
+    private fun openness(level: Level, ground: Ground, boss: Vec3, place: Place, side: Int, stay: Boolean): Int {
         var y = place.at.y
-        for (step in 1..(RUN + 2) * 2) {
+        for (step in 1..(RUN + 3) * 2) {
             val at = along(boss, place, side * step / 2.0)
             val feet = ground.stand(at.x, at.z, y - Ground.STEP, y + Ground.STEP)
-            if (feet.isNaN() || known && !green(level, at.x, feet, at.z)) return (step - 1) / 2
+            if (feet.isNaN() || stay && !green(level, at.x, feet, at.z)) return (step - 1) / 2
             y = feet
         }
-        return RUN + 2
+        return RUN + 3
     }
 
     /** [blocks] further round the same circle. */
@@ -177,7 +193,7 @@ internal class ManiaPlan(private val timers: BossTimers) {
         val radii = if (known) generateSequence(FROM[ring] + EDGE) { it + 0.5 }.takeWhile { it <= TO[ring] - EDGE } else generateSequence(3.0) { it + 1.2 }.takeWhile { it < 11.5 }
         val found = ArrayList<Place>()
         for (angle in List(ANGLES) { it * Math.PI * 2 / ANGLES } + lines) {
-            val gaps = if (known) 0 else gaps(self, ground, boss, angle)
+            val gaps = gaps(self, ground, boss, angle)
             for (r in radii) {
                 val x = boss.x + cos(angle) * r
                 val z = boss.z + sin(angle) * r
@@ -231,13 +247,18 @@ internal class ManiaPlan(private val timers: BossTimers) {
         ring = best
     }
 
+    private fun greenWay(level: Level, from: Vec3, to: Vec3): Boolean {
+        val steps = (flat(from, to) * 2).toInt() + 1
+        return (1..steps).all { green(level, from.x + (to.x - from.x) * it / steps, to.y, from.z + (to.z - from.z) * it / steps) }
+    }
+
     private fun green(level: Level, x: Double, feet: Double, z: Double): Boolean {
         val pos = BlockPos.containing(x, feet - 0.2, z)
         return level.getBlockState(pos).block == GREEN
     }
 
-    /** One 1.2 blocks off their line still got us, one 3.1 blocks off didn't. */
-    private fun hitChance(aside: Double) = (1 - (aside - MISSES_FROM) / 1.5).coerceIn(0.0, 1.0)
+    /** 1.6 blocks off their line still got us, 2.5 didn't. */
+    private fun hitChance(aside: Double) = (1 - (aside - STILL_HITS) / 0.9).coerceIn(0.0, 1.0)
 
     private companion object {
         val GREEN: Block = Blocks.DYED_TERRACOTTA.green()
@@ -258,18 +279,27 @@ internal class ManiaPlan(private val timers: BossTimers) {
         const val SHOWN_MS = 2270L
         const val CHANGE_MS = 2600L
         const val FIRST_RING_MS = 25_100L
-        const val AFTER_MS = 100L
+        // and this long after it the coal still hurts, until the next ring is up
+        const val COAL_MS = 1000L
+        const val AFTER_MS = 200L
         const val START_MS = 120L
 
         const val CLAWS_SOON_MS = 4000L
-        const val MISSES_FROM = 1.5
+        const val SPRINT = 1.3
+        const val STILL_HITS = 1.6
+        const val WORTH_IT = 2.1
         const val UNPROVEN = 0.35
-        const val RUN_UP_MS = 180L
+        // full speed by the time he aims
+        const val RUN_UP_MS = 250L
         const val TURN_MS = 350L
-        const val AIMED_MS = 60L
-        const val LATE_START_MS = 160L
+        const val AIMED_MS = 100L
+        const val LATE_START_MS = 250L
+        const val LATER_MS = 300L
         // blocks
-        const val RUN = 4
+        const val RUN = 5
         const val AHEAD = 3.5
+        const val BRAKE = 2
+        // the rest of the same claws
+        const val STOP_MS = 2000L
     }
 }
