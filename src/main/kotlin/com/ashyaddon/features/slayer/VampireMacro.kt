@@ -2,6 +2,7 @@ package com.ashyaddon.features.slayer
 
 import com.ashyaddon.Categories
 import com.ashyaddon.events.ChatShownEvent
+import com.ashyaddon.events.FrameEvent
 import com.ashyaddon.events.MotionEvent
 import com.ashyaddon.events.MoveInputEvent
 import com.ashyaddon.events.TickStartEvent
@@ -31,7 +32,7 @@ object VampireMacro : Module(
     description = "Runs tier IV Vampire Slayer with Nebula."
 ) {
     private val cps by NumberSetting("CPS", 9.0, 4.0..11.5, 0.5, desc = "Clicks a second on the boss, its Clotgoyles and the Killer Spring.")
-    private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim is pulled onto the target.", unit = "%")
+    private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim turns onto the target. Lower is smoother.", unit = "%")
     private val slamLock by NumberSetting("Leave Skulls After", 2.2, 1.0..4.0, 0.1, desc = "How long to stand on the skulls once the boss is in the air. Too short and he follows you off them.", unit = "s")
     private val area by SelectorSetting("Boss Area", Area.ANYWHERE, desc = "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. Anywhere lets Nebula spawn it.")
     private val saveArea by ActionSetting("Save Area Here", desc = "Saves where you're standing as the Boss Area picked above.") { saveSpot() }
@@ -63,6 +64,7 @@ object VampireMacro : Module(
     private var askedAt = 0L
     private var resendAt = 0L
     private var areaFailed = false
+    private var areaReached = false
     private var questStarted = false
     private var noQuestTicks = 0
     private var link: Connection? = null
@@ -94,16 +96,17 @@ object VampireMacro : Module(
                 State.SPAWNING -> {
                     val spot = spot()
                     if (boss != null) go(State.FIGHTING)
-                    else if (spot == null || System.currentTimeMillis() - since > SPAWN_MS) {
+                    else if (spot == null || !areaReached && System.currentTimeMillis() - since > WALK_MS) {
                         areaFailed = true
-                        ashyMessage("Couldn't spawn the boss in your area, so Nebula will do this one.")
+                        ashyMessage("Couldn't get to your area, so Nebula will spawn this one.")
                         go(State.FARMING)
-                    } else fight.hunt(self, spot)
+                    } else if (fight.hunt(self, spot)) areaReached = true
                 }
                 else -> fightTick(self, boss)
             }
         }
         on<MoveInputEvent> { mc.player?.let { fight.steer(it, input) } }
+        on<FrameEvent> { mc.player?.let { fight.frame(it, partialTick) } }
         on<MotionEvent.Post> { mc.player?.let { fight.sentMotion(it) } }
         on<MessageEvent.Chat> {
             val line = message.trim()
@@ -198,6 +201,7 @@ object VampireMacro : Module(
         since = System.currentTimeMillis()
         resendAt = 0
         noQuestTicks = 0
+        areaReached = false
         // Auto-Slayer starts the next quest by itself if it's on
         if (next == State.CALLING) call.start(AUTO_SLAYER_MS)
         ashyMessage(next.says)
@@ -232,7 +236,7 @@ object VampireMacro : Module(
     private const val AUTO_SLAYER_MS = 1500L
     private const val RESEND_MS = 700L
     private const val REPLY_MS = 1000L
-    private const val SPAWN_MS = 120_000L
+    private const val WALK_MS = 120_000L
     private const val KILLS_LEFT = 2.0
     private const val SIDEBAR_TICKS = 100
 }
