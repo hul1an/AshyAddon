@@ -1,5 +1,6 @@
 package com.ashyaddon.gui
 
+import com.ashyaddon.settings.ChoiceSetting
 import com.ashyaddon.settings.SoundSetting
 import com.mojang.blaze3d.platform.InputConstants
 import com.odtheking.odin.OdinMod.mc
@@ -34,7 +35,7 @@ class SettingRows(private val ui: AshyGui) {
         val layout = ui.layout
         return layout.settingPadY * 2 + when (setting) {
             is NumberSetting<*> -> layout.px(34f)
-            is SelectorSetting<*>, is StringSetting, is SoundSetting -> layout.px(23f) + layout.fieldH
+            is SelectorSetting<*>, is ChoiceSetting, is StringSetting, is SoundSetting -> layout.px(23f) + layout.fieldH
             is ActionSetting -> layout.fieldH
             else -> layout.px(LABEL_H)
         }
@@ -106,11 +107,11 @@ class SettingRows(private val ui: AshyGui) {
                 Paint.button(layout, theme, MOVE, moveX, centre - chipH / 2, moveW, chipH, Paint.inside(mouseX, mouseY, moveX, centre - chipH / 2, moveW, chipH))
                 taken = right - moveX
             }
-            is SelectorSetting<*> -> {
+            is SelectorSetting<*>, is ChoiceSetting -> {
                 val top = fieldY(y)
                 val open = ui.selector.isOpenFor(setting)
                 if (open) ui.selector.anchor(x, top, w)
-                field(x, top, w, setting.value.label, hovered, open)
+                field(x, top, w, if (setting is SelectorSetting<*>) setting.value.label else setting.value.toString(), hovered, open)
                 val turn = ui.motions.slide("${ui.drawer.key(setting)}:turn", open, 320f)
                 Paint.chevron(right - layout.px(15f), top + layout.fieldH / 2, layout.px(8f), turn * 180f, layout.line, theme.textMuted)
             }
@@ -158,6 +159,7 @@ class SettingRows(private val ui: AshyGui) {
                 mouseX >= right - layout.switchW - layout.px(10f) - chipW(MOVE) -> mc.gui.setScreen(HudManager)
             }
             is SelectorSetting<*> -> ui.selector.open(Selector.Choices(setting, setting.options.map { it.label }, { setting.options.indexOf(setting.value) }, { pick(setting, it) }))
+            is ChoiceSetting -> setting.options().let { names -> ui.selector.open(Selector.Choices(setting, names, { names.indexOf(setting.value) }, { setting.value = names[it] })) }
             is SoundSetting -> ui.sounds.open(setting, x, fieldY(y) + layout.fieldH + layout.px(5f))
             is StringSetting -> ui.text.focus(TextEdit.Field(setting, setting.value, setting.length, onChange = { setting.value = it }))
             is ActionSetting -> setting.action()

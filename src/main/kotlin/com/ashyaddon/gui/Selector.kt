@@ -3,7 +3,7 @@ package com.ashyaddon.gui
 import com.mojang.blaze3d.platform.InputConstants
 import kotlin.math.sign
 
-/** The dropdown of a setting with a fixed list of choices. */
+/** The dropdown of a setting with a list of choices. */
 class Selector(private val ui: AshyGui) {
 
     class Choices(val owner: Any, val options: List<String>, val index: () -> Int, val pick: (Int) -> Unit)
