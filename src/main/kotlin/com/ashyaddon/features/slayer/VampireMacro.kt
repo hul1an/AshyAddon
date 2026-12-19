@@ -43,7 +43,7 @@ object VampireMacro : Module(
     description = "Runs tier IV and V Vampire Slayer with Nebula."
 ) {
     private val tier by SelectorSetting("Boss Tier", Tier.IV, desc = "Which quest to start with Maddox.")
-    private val cps by NumberSetting("CPS", 9.0, 4.0..11.5, 0.5, desc = "Clicks a second on the boss, its Clotgoyles and the Killer Spring.")
+    private val cps by NumberSetting("CPS", 9.0, 4.0..11.5, 0.5, desc = "Clicks a second on the boss and its Clotgoyles. The Killer Spring gets both buttons as fast as a player can mash them, about 11 each.")
     private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim turns onto the target. Lower is smoother.", unit = "%")
     private val phaseSkip by NumberSetting("Phase Skip Threshold", 950.0, 0.0..1500.0, 50.0, desc = "Killer Springs and Clotgoyles that show up with the boss below this much health are ignored, to just finish him. 0 never ignores them.", unit = " HP")
     private val autoHeal by BooleanSetting("Auto Heal", true, desc = "Eats a Healing Melon when you're low, or before a hit that would kill you. Turn off Nebula's.")
@@ -60,7 +60,10 @@ object VampireMacro : Module(
     private val packetLog by BooleanSetting("Packet Log", false, desc = "Writes every boss fight to logs/ashyaddon in your game folder, for tuning the macro. Keeps the last 20.")
     private val spots by MapSetting("Boss Spots", mutableMapOf<String, List<Double>>())
 
-    private enum class Tier { IV, V }
+    private enum class Tier(private val number: String) {
+        IV("4"), V("5");
+        override fun toString() = number
+    }
 
     private enum class State(val says: String) {
         STARTING(""),
