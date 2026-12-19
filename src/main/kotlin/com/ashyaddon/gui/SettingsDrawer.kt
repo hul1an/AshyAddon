@@ -2,6 +2,7 @@ package com.ashyaddon.gui
 
 import com.mojang.blaze3d.platform.InputConstants
 import com.odtheking.odin.clickgui.settings.RenderableSetting
+import com.odtheking.odin.clickgui.settings.impl.MapSetting
 import com.odtheking.odin.clickgui.settings.Setting
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.render.Corners
@@ -49,7 +50,7 @@ class SettingsDrawer(private val ui: AshyGui) {
         shown = null
     }
 
-    private fun visible(setting: Setting<*>) = setting !is RenderableSetting || setting.isVisible
+    private fun visible(setting: Setting<*>) = if (setting is RenderableSetting) setting.isVisible else setting !is MapSetting<*, *, *>
 
     // a row another setting hides folds away instead of vanishing
     private fun layout(target: Module) {

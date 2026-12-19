@@ -1,9 +1,9 @@
 package com.ashyaddon.features.slayer
 
-import com.ashyaddon.utils.MoveFix
 import com.ashyaddon.utils.NickLookups
 import com.ashyaddon.utils.RotationUtils
 import com.ashyaddon.utils.SlayerBoss
+import com.ashyaddon.utils.path.PathWalker
 import com.odtheking.odin.OdinMod.mc
 import com.odtheking.odin.utils.noControlCodes
 import net.minecraft.client.KeyMapping
@@ -14,11 +14,10 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.ArmorStand
-import net.minecraft.world.entity.player.Input
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.EntityHitResult
-import net.minecraft.world.phys.Vec2
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -32,8 +31,7 @@ internal class VampireFight(
     private val slamLock: () -> Double
 ) {
     private val carry = FloatArray(2)
-    private var walkYaw: Float? = null
-    private var sprint = false
+    private val walker = PathWalker()
     private var nextClick = 0L
     private var left = true
     private var airTicks = 0
@@ -42,12 +40,13 @@ internal class VampireFight(
 
     fun reset() {
         letGo()
+        walker.reset()
         airTicks = 0
         escape = null
     }
 
     fun letGo() {
-        walkYaw = null
+        walker.stop()
         carry.fill(0f)
     }
 
@@ -70,10 +69,13 @@ internal class VampireFight(
             return engage(self, clotgoyles.ifEmpty { listOf(boss) }, false)
         }
         airTicks++
-        if (clotgoyles.isNotEmpty()) engage(self, clotgoyles, false)
-        if (airTicks > slamLock() * 20) walkTo(self, escape ?: clearestWay(self).also { escape = it }, 0.5)
-        else if (cadavers.isNotEmpty()) walkTo(self, pile(cadavers), 0.4)
-        else walkYaw = null
+        val place = when {
+            airTicks > slamLock() * 20 -> escape ?: clearestWay(self).also { escape = it }
+            cadavers.isNotEmpty() -> pile(cadavers)
+            else -> null
+        }
+        if (place != null) walker.walk(self, place, 0.4)
+        if (clotgoyles.isNotEmpty()) engage(self, clotgoyles, false, walk = place == null)
     }
 
     /** The server sets you back if you walk by the camera while something else sends it another rotation, so the fight waits for that to end. */
@@ -81,20 +83,22 @@ internal class VampireFight(
         otherAim = abs(RotationUtils.wrapDegrees(self.yRotLast - self.yRot)) > 0.01f || abs(self.xRotLast - self.xRot) > 0.01f
     }
 
-    /** Swaps the pressed keys for ones that walk where the fight wants, relative to the camera. */
-    fun steer(self: LocalPlayer, input: ClientInput) {
-        val yaw = walkYaw ?: return
-        val keys = input.keyPresses
-        val (forward, strafe) = MoveFix.solve(yaw, self.yRot, 1.0, 0.0)
-        val jump = keys.jump() || self.horizontalCollision && self.onGround()
-        input.keyPresses = Input(forward > 0, forward < 0, strafe > 0, strafe < 0, jump, keys.shift(), sprint)
-        input.moveVector = Vec2(strafe.toFloat(), forward.toFloat()).normalized()
+    fun steer(self: LocalPlayer, input: ClientInput) = walker.steer(self, input)
+
+    /** Goes to [spot] and kills the vampires around it. */
+    fun hunt(self: LocalPlayer, spot: Vec3) {
+        if (otherAim) return letGo()
+        val around = AABB.ofSize(spot, AREA * 2, AREA, AREA * 2)
+        val vampires = self.level().getEntities(self, around) { VAMPIRE.containsMatchIn(SlayerBoss.nametagText(it).orEmpty()) }.mapNotNull { bodyUnder(it, null) }
+        if (vampires.isNotEmpty() && self.position().distanceTo(spot) <= AREA) return engage(self, vampires, false)
+        walker.walk(self, spot, 1.0)
+        walker.yaw?.let { turn(self, it, WALK_PITCH) }
     }
 
-    private fun engage(self: LocalPlayer, targets: List<Entity>, bothButtons: Boolean) {
+    private fun engage(self: LocalPlayer, targets: List<Entity>, bothButtons: Boolean, walk: Boolean = true) {
         val eye = self.eyePosition
         val target = targets.minBy { it.boundingBox.distanceToSqr(eye) }
-        walkTo(self, target.position(), STAND_OFF)
+        if (walk) walker.walk(self, target.position(), STAND_OFF)
         aimAt(self, target.boundingBox)
         val now = System.currentTimeMillis()
         val hit = (mc.hitResult as? EntityHitResult)?.entity
@@ -104,19 +108,17 @@ internal class VampireFight(
         nextClick = now + (1000 / cps() * (0.8 + Random.nextDouble() * 0.4)).toLong()
     }
 
-    private fun walkTo(self: LocalPlayer, spot: Vec3, closeEnough: Double) {
-        val distance = flat(self.position(), spot)
-        walkYaw = if (distance > closeEnough) RotationUtils.look(self.position(), spot)[0] else null
-        sprint = distance > SPRINT_FROM
-    }
-
     private fun aimAt(self: LocalPlayer, box: AABB) {
         val eye = self.eyePosition
         val height = box.maxY - box.minY
         val want = RotationUtils.look(eye, Vec3(box.center.x, eye.y.coerceIn(box.minY + height * 0.35, box.minY + height * 0.75), box.center.z))
+        turn(self, want[0], want[1])
+    }
+
+    private fun turn(self: LocalPlayer, yaw: Float, pitch: Float) {
         val factor = min(1f, (aimSpeed() / 100).toFloat() * (0.85f + Random.nextFloat() * 0.3f))
-        val toYaw = self.yRot + RotationUtils.wrapDegrees(want[0] - self.yRot) * factor
-        val toPitch = self.xRot + (want[1] - self.xRot) * factor
+        val toYaw = self.yRot + RotationUtils.wrapDegrees(yaw - self.yRot) * factor
+        val toPitch = self.xRot + (pitch - self.xRot) * factor
         val next = RotationUtils.snapStep(self.yRot, self.xRot, toYaw, toPitch, MAX_TURN, MAX_TURN * 0.6f, carry)
         self.yRot = next[0]
         self.xRot = next[1]
@@ -142,11 +144,14 @@ internal class VampireFight(
         it.part() == SlayerBoss.Part.BLOODFIEND && it.body() !== boss && flat(it.body().position(), entity.position()) < flat(boss.position(), entity.position())
     }
 
-    private fun bodyUnder(tag: Entity, boss: Entity): Entity? {
+    private fun bodyUnder(tag: Entity, boss: Entity?): Entity? {
         val column = AABB(tag.x - 1, tag.y - 3.5, tag.z - 1, tag.x + 1, tag.y + 0.5, tag.z + 1)
-        return tag.level().getEntities(tag, column) { it is LivingEntity && it !is ArmorStand && it !is LocalPlayer && it !== boss && it.isAlive }
+        return tag.level().getEntities(tag, column) { it is LivingEntity && it !is ArmorStand && it !== boss && it.isAlive && !isRealPlayer(it) }
             .minByOrNull { flat(it.position(), tag.position()) }
     }
+
+    /** Mobs that look like players have made-up ids, which aren't version 4. */
+    private fun isRealPlayer(entity: Entity) = entity is Player && entity.uuid.version() == 4
 
     private fun isSpring(entity: Entity): Boolean {
         if (entity !is ArmorStand || entity.boundingBox.size <= 0.0) return false
@@ -173,9 +178,11 @@ internal class VampireFight(
         const val SLAM_HEIGHT = 3.0
         const val PILE_RADIUS = 4.0
         const val ESCAPE = 7.0
-        const val STAND_OFF = 2.2
-        const val SPRINT_FROM = 3.0
+        const val STAND_OFF = 1.5
+        const val AREA = 12.0
+        const val WALK_PITCH = 12f
         const val MAX_TURN = 30f
+        val VAMPIRE = Regex("\\b(Thrall|Fledgling|Splatter|Vampire)\\b", RegexOption.IGNORE_CASE)
         val ORDER = Regex("\\b(CLICK UP|CLICK DOWN|JUMP|SNEAK)\\b", RegexOption.IGNORE_CASE)
     }
 }
