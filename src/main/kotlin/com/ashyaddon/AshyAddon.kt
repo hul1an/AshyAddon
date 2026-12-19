@@ -77,6 +77,7 @@ import com.ashyaddon.features.render.Info
 import com.ashyaddon.features.render.Keybinds
 import com.ashyaddon.features.render.MaskTimers
 import com.ashyaddon.features.render.MobEsp
+import com.ashyaddon.features.render.PlayerEsp
 import com.ashyaddon.features.render.QolVisuals
 import com.ashyaddon.features.render.ShowRotations
 import com.ashyaddon.features.render.SpeedMeter
@@ -140,7 +141,7 @@ object AshyAddon : ClientModInitializer {
         Alerts, AntiBot, AntiNicker, AntiSwap, Privacy, ConfigProfiles, AutoTool, ConfigingBlocks, FastPlace, FunnyChat, GhostBlocksModule, PvpAutoplay, SpeedMine,
         Blink, Bunnyhop, FullStop, InventoryWalk, KeepSprint, MoveFixModule, NoPushOutOfBlocks, SafeWalk, Stasis, Timer, Velocity,
         HideAndSeek, MurderMystery,
-        AspectRatio, ChatInGui, CustomCapeModule, FreelookModule, Fullbright, Info, MaskTimers, QolVisuals, ChestEsp, DamageTags, FreecamModule, ItemCompare, ItemRarity, Keybinds, MobEsp, ShowRotations, SpeedMeter, Trajectory,
+        AspectRatio, ChatInGui, CustomCapeModule, FreelookModule, Fullbright, Info, MaskTimers, QolVisuals, ChestEsp, DamageTags, FreecamModule, ItemCompare, ItemRarity, Keybinds, MobEsp, PlayerEsp, ShowRotations, SpeedMeter, Trajectory,
         AntiShy, AutoGlyph, AutoHack, AutoJoey, AutoScribe, InfestedAura, LarvaAura, OdonataAura,
         AutoDialogue, CustomSounds, LowballChecker, Lowballer,
         SlayerQol,

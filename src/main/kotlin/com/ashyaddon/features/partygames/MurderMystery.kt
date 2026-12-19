@@ -15,10 +15,11 @@ import com.odtheking.odin.utils.noControlCodes
 import com.odtheking.odin.utils.render.BoxStyle
 import com.odtheking.odin.utils.render.drawStyledBox
 import com.odtheking.odin.utils.render.drawText
+import java.util.UUID
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import java.util.UUID
 
 /** Roles from what each player holds: a bow is the detective, any of Hypixel's knife skins is the murderer. */
 object MurderMystery : Module(
@@ -75,6 +76,13 @@ object MurderMystery : Module(
         }
 
         on<WorldChangeEvent> { clear() }
+    }
+
+    /** The role a player has been given away as, with its colour. */
+    fun mark(player: Player): Pair<String, Color>? = when (byId[player.id]) {
+        Role.DETECTIVE -> "Detective" to detectiveColor
+        Role.MURDERER -> "Murderer" to murdererColor
+        null -> null
     }
 
     private fun clear() {

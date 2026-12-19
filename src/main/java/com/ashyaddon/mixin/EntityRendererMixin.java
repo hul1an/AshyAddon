@@ -1,5 +1,6 @@
 package com.ashyaddon.mixin;
 
+import com.ashyaddon.features.render.PlayerEsp;
 import com.ashyaddon.features.render.QolVisuals;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -17,5 +18,6 @@ public abstract class EntityRendererMixin<T extends Entity, S extends EntityRend
     private void ashy$qolVisuals(T entity, S state, float partialTick, CallbackInfo ci) {
         if (QolVisuals.hidesEntityFire()) state.displayFireAnimation = false;
         if (state.nameTag != null && state.distanceToCameraSq > QolVisuals.nameTagRangeSq()) state.nameTag = null;
+        PlayerEsp.extract(entity, state);
     }
 }
