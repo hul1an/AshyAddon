@@ -2,6 +2,7 @@ package com.ashyaddon.utils
 
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.phys.Vec3
 import kotlin.math.atan2
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -36,21 +37,32 @@ class SmoothAim(private val time: () -> Double) {
     private val yaw = Axis()
     private val pitch = Axis()
     private var target: Entity? = null
+    private var spot: Vec3? = null
     private var heading: Float? = null
     private var lastNanos = 0L
 
     fun at(entity: Entity) {
         target = entity
+        spot = null
+        heading = null
+    }
+
+    /** Someone who'd be standing at [feet]. */
+    fun at(feet: Vec3) {
+        target = null
+        spot = feet
         heading = null
     }
 
     fun along(yaw: Float) {
         target = null
+        spot = null
         heading = yaw
     }
 
     fun stop() {
         target = null
+        spot = null
         heading = null
         yaw.stop()
         pitch.stop()
@@ -60,7 +72,8 @@ class SmoothAim(private val time: () -> Double) {
         val now = System.nanoTime()
         val seconds = ((now - lastNanos) / 1.0E9).coerceAtMost(0.05)
         lastNanos = now
-        val error = target?.let { toTarget(self, it, partialTick) }
+        val error = target?.let { toTarget(self, it.getPosition(partialTick), it.bbWidth, it.bbHeight, partialTick) }
+            ?: spot?.let { toTarget(self, it, 0.6f, 1.8f, partialTick) }
             ?: heading?.let { doubleArrayOf(RotationUtils.wrapDegrees(it - self.yRot).toDouble(), (WALK_PITCH - self.xRot).toDouble()) } ?: return
         val mouseStep = RotationUtils.gcd().toDouble()
         val turnYaw = yaw.step(error[0], seconds, time(), mouseStep)
@@ -69,13 +82,12 @@ class SmoothAim(private val time: () -> Double) {
         if (turnYaw != 0.0 || turnPitch != 0.0) self.turn(turnYaw / 0.15, turnPitch / 0.15)
     }
 
-    /** How far the crosshair is off the middle part of [entity]; nothing while it's anywhere on it, so a close target doesn't shake the aim. */
-    private fun toTarget(self: LocalPlayer, entity: Entity, partialTick: Float): DoubleArray {
+    /** How far the crosshair is off the middle part of a target; nothing while it's anywhere on it, so a close target doesn't shake the aim. */
+    private fun toTarget(self: LocalPlayer, feet: Vec3, width: Float, height: Float, partialTick: Float): DoubleArray {
         val eye = self.getEyePosition(partialTick)
-        val feet = entity.getPosition(partialTick)
-        val high = RotationUtils.look(eye, feet.add(0.0, entity.bbHeight * 0.75, 0.0))
-        val low = RotationUtils.look(eye, feet.add(0.0, entity.bbHeight * 0.35, 0.0))
-        val slack = Math.toDegrees(atan2(entity.bbWidth * 0.25, hypot(feet.x - eye.x, feet.z - eye.z)))
+        val high = RotationUtils.look(eye, feet.add(0.0, height * 0.75, 0.0))
+        val low = RotationUtils.look(eye, feet.add(0.0, height * 0.35, 0.0))
+        val slack = Math.toDegrees(atan2(width * 0.25, hypot(feet.x - eye.x, feet.z - eye.z)))
         return doubleArrayOf(
             outside(RotationUtils.wrapDegrees(high[0] - self.yRot).toDouble(), slack),
             self.xRot.coerceIn(high[1], low[1]).toDouble() - self.xRot

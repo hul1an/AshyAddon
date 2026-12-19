@@ -7,13 +7,14 @@ import com.ashyaddon.events.MotionEvent
 import com.ashyaddon.events.MoveInputEvent
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
+import com.ashyaddon.settings.ChoiceSetting
 import com.ashyaddon.utils.ScoreboardUtils
 import com.ashyaddon.utils.SlayerBoss
 import com.ashyaddon.utils.ashyMessage
 import com.odtheking.odin.clickgui.settings.impl.ActionSetting
 import com.odtheking.odin.clickgui.settings.impl.MapSetting
 import com.odtheking.odin.clickgui.settings.impl.NumberSetting
-import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
+import com.odtheking.odin.clickgui.settings.impl.StringSetting
 import com.odtheking.odin.events.LevelEvent
 import com.odtheking.odin.events.MessageEvent
 import com.odtheking.odin.events.PacketEvent
@@ -35,28 +36,28 @@ object VampireMacro : Module(
     private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim turns onto the target. Lower is smoother.", unit = "%")
     private val slamLock by NumberSetting("Leave Skulls After", 2.2, 1.0..4.0, 0.1, desc = "How long to stand on the skulls once the boss is in the air. Too short and he follows you off them.", unit = "s")
     private val phaseSkip by NumberSetting("Phase Skip Threshold", 950.0, 0.0..1500.0, 50.0, desc = "Killer Springs and Clotgoyles that show up with the boss below this much health are ignored, to just finish him. 0 never ignores them.", unit = " HP")
-    private val area by SelectorSetting("Boss Area", Area.ANYWHERE, desc = "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. Anywhere lets Nebula spawn it.")
-    private val saveArea by ActionSetting("Save Area Here", desc = "Saves where you're standing as the Boss Area picked above.") { saveSpot() }
+    private val area by ChoiceSetting("Fight Area", FREE, "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. $FREE takes the nearest one without other players or their bosses in it.") { listOf(FREE, NEBULA_SPOT) + spots.keys }
+    private var areaName by StringSetting("Area Name", "", 24, desc = "What to call the area you're adding.", placeholder = "Basement")
+    private val addArea by ActionSetting("Add Area Here", desc = "Saves where you're standing under the name above. The same name again moves it.") { addSpot() }
+    private val removeArea by ActionSetting("Remove Picked Area", desc = "Deletes the area picked in Fight Area.") { removeSpot() }
     private val spots by MapSetting("Boss Spots", mutableMapOf<String, List<Double>>())
-
-    private enum class Area(private val label: String) {
-        ANYWHERE("Anywhere"), BASEMENT("Basement"), TERRACE_1("Terrace 1"), TERRACE_2("Terrace 2");
-        override fun toString() = label
-    }
 
     private enum class State(val says: String) {
         STARTING(""),
         FARMING("Nebula is farming vampires."),
-        SPAWNING("Almost there, spawning the boss in your area."),
+        SPAWNING("Almost there, spawning the boss in a fight area."),
         FIGHTING("Boss is up, fighting it."),
         CALLING("Calling Maddox.")
     }
 
+    private const val FREE = "Any Free Area"
+    private const val NEBULA_SPOT = "Nebula's Spot"
     private const val NEBULA = "n macro Vampiric Melon Macro"
 
     private val fight = VampireFight({ cps }, { aimSpeed }, { slamLock }, { phaseSkip })
     private val call = MaddoxCall()
     private val progress = QuestProgress()
+    private val picker = AreaPicker()
     private var state = State.STARTING
     private var since = 0L
     private var nebulaOn = false
@@ -64,8 +65,8 @@ object VampireMacro : Module(
     private var nebulaArrived = false
     private var askedAt = 0L
     private var resendAt = 0L
-    private var areaFailed = false
     private var areaReached = false
+    private var walkingSince = 0L
     private var questStarted = false
     private var noQuestTicks = 0
     private var bossId = -1
@@ -95,16 +96,23 @@ object VampireMacro : Module(
                     if (boss != null && System.currentTimeMillis() - since > BODY_MS) go(State.FIGHTING)
                     // the sidebar takes a moment to fill in after a trip
                     else if (noQuestTicks > SIDEBAR_TICKS) go(State.CALLING)
-                    else if ((progress.killsLeft() ?: return@on) <= KILLS_LEFT && !areaFailed && spot() != null) go(State.SPAWNING)
+                    else if ((progress.killsLeft() ?: return@on) <= KILLS_LEFT && picker.any(areas())) go(State.SPAWNING)
                 }
                 State.SPAWNING -> {
-                    val spot = spot()
+                    val areas = areas()
+                    val before = picker.current
+                    val picked = picker.pick(self, areas)
+                    if (picked != before) {
+                        areaReached = false
+                        walkingSince = System.currentTimeMillis()
+                        if (picked != null) ashyMessage(if (before == null) "Going to $picked." else "Someone's at $before, going to $picked.")
+                    }
                     if (boss != null) go(State.FIGHTING)
-                    else if (spot == null || !areaReached && System.currentTimeMillis() - since > WALK_MS) {
-                        areaFailed = true
-                        ashyMessage("Couldn't get to your area, so Nebula will spawn this one.")
+                    else if (picked == null) {
+                        ashyMessage("Couldn't get to a fight area, so Nebula will spawn this one.")
                         go(State.FARMING)
-                    } else if (fight.hunt(self, spot)) areaReached = true
+                    } else if (!areaReached && System.currentTimeMillis() - walkingSince > WALK_MS) picker.fail(picked)
+                    else if (fight.hunt(self, areas.getValue(picked))) areaReached = true
                 }
                 else -> fightTick(self, boss)
             }
@@ -114,10 +122,11 @@ object VampireMacro : Module(
         on<MotionEvent.Post> { mc.player?.let { fight.sentMotion(it) } }
         on<MessageEvent.Chat> {
             val line = message.trim()
+            if (state == State.FIGHTING && "from Stonewrath!" in line) mc.player?.let { fight.slammed(it) }
             when {
                 line.startsWith("SLAYER QUEST STARTED!") -> {
                     questStarted = true
-                    areaFailed = false
+                    picker.reset()
                     go(State.FARMING)
                 }
                 // Nebula gets us out of jail, and the next quest is called in once it's back
@@ -182,9 +191,8 @@ object VampireMacro : Module(
         resendAt = 0
         questStarted = false
         nebulaArrived = false
-        areaFailed = false
+        picker.reset()
         fight.reset()
-        if (area != Area.ANYWHERE && spot() == null) ashyMessage("$area isn't saved yet, so Nebula will spawn the boss. Stand there and press Save Area Here.")
     }
 
     override fun onDisable() {
@@ -219,6 +227,7 @@ object VampireMacro : Module(
         fight.reset()
         state = next
         since = System.currentTimeMillis()
+        walkingSince = since
         resendAt = 0
         noQuestTicks = 0
         areaReached = false
@@ -236,14 +245,30 @@ object VampireMacro : Module(
         mc.connection?.sendCommand(NEBULA)
     }
 
-    private fun spot() = spots[area.name]?.let { (x, y, z) -> Vec3(x, y, z) }
+    private fun areas(): Map<String, Vec3> {
+        val names = when (val picked = area) {
+            FREE -> spots.keys
+            NEBULA_SPOT -> emptySet()
+            else -> setOf(picked)
+        }
+        return names.associateWith { name -> spots.getValue(name).let { (x, y, z) -> Vec3(x, y, z) } }
+    }
 
-    private fun saveSpot() {
+    private fun addSpot() {
         val at = mc.player?.position() ?: return
-        if (area == Area.ANYWHERE) return ashyMessage("Pick a Boss Area first, then save it.")
-        spots[area.name] = listOf(at.x, at.y, at.z)
+        val name = areaName.trim()
+        if (name.isEmpty() || name == FREE || name == NEBULA_SPOT) return ashyMessage("Type an Area Name first, then add it.")
+        spots[name] = listOf(at.x, at.y, at.z)
+        areaName = ""
         config?.save()
-        ashyMessage("Saved $area at ${at.x.toInt()}, ${at.y.toInt()}, ${at.z.toInt()}.")
+        ashyMessage("Added $name at ${at.x.toInt()}, ${at.y.toInt()}, ${at.z.toInt()}.")
+    }
+
+    private fun removeSpot() {
+        val name = area
+        if (spots.remove(name) == null) return ashyMessage("Pick an area in Fight Area first, then remove it.")
+        config?.save()
+        ashyMessage("Removed $name.")
     }
 
     private fun stop(why: String) {
