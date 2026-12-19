@@ -202,7 +202,7 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
     fun record(self: LocalPlayer, why: String) {
         val at = last ?: return
         val skull = skulls.minOfOrNull { flat(it, self.position()) }?.let { ", nearest %.1f away".format(it) }.orEmpty()
-        OdinMod.logger.info("[Vampire Macro] $why: ${"%.1f".format(at.y - floorY)} up, ${clotgoyles.size} Clotgoyles, ${skulls.size} skulls$skull")
+        OdinMod.logger.info("[Vampire Macro] $why: ${"%.1f".format(at.y - floorY)} up, ${clotgoyles.size} Clotgoyles, ${skulls.size} skulls$skull, us at ${"%.1f %.1f %.1f".format(self.x, self.y, self.z)}")
     }
 
     private companion object {

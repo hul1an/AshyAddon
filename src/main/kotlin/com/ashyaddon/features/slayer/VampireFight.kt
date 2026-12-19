@@ -3,6 +3,7 @@ package com.ashyaddon.features.slayer
 import com.ashyaddon.utils.RotationUtils
 import com.ashyaddon.utils.SlayerBoss
 import com.ashyaddon.utils.SmoothAim
+import com.ashyaddon.utils.path.Ground
 import com.ashyaddon.utils.path.PathWalker
 import com.odtheking.odin.OdinMod.mc
 import com.odtheking.odin.utils.noControlCodes
@@ -11,7 +12,6 @@ import net.minecraft.client.player.ClientInput
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.decoration.ArmorStand
-import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec3
@@ -186,13 +186,15 @@ internal class VampireFight(
         return Vec3(group.sumOf { it.x } / group.size, group[0].y, group.sumOf { it.z } / group.size)
     }
 
-    /** The end of the longest open run out of the slam. */
-    private fun clearestWay(self: LocalPlayer): Vec3 {
-        val from = self.position().add(0.0, 0.6, 0.0)
-        return (0 until 8).map { i ->
-            val to = from.add(RotationUtils.dir(i * 45f, 0f).scale(ESCAPE))
-            self.level().clip(ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self)).location
-        }.maxBy { flat(it, from) }
+    /** The end of the longest straight walk out of the slam, so getting clear never turns into a trip around a wall. */
+    private fun clearestWay(self: LocalPlayer): Vec3? {
+        val ground = Ground(self.level())
+        val from = self.position()
+        for (far in ESCAPE downTo 2) for (i in 0 until 16) {
+            val to = from.add(RotationUtils.dir(i * 22.5f, 0f).scale(far.toDouble()))
+            if (ground.straight(from, to)) return to
+        }
+        return null
     }
 
     /** An Impel order is on screen; it goes as soon as it's done or failed. */
@@ -208,7 +210,7 @@ internal class VampireFight(
         const val PLAYER_HEIGHT = 1.8
         const val SLAM_WALK = 10.0
         const val PILE_RADIUS = 4.0
-        const val ESCAPE = 7.0
+        const val ESCAPE = 7
         const val STAND_OFF = 1.5
         const val SWITCH_TICKS = 3
         // a little past reach, and degrees off the middle of the target
