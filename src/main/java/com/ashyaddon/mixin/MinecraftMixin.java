@@ -1,6 +1,8 @@
 package com.ashyaddon.mixin;
 
+import com.ashyaddon.features.movement.Blink;
 import com.ashyaddon.utils.ClickGuard;
+import com.ashyaddon.utils.blink.TickBlink;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,5 +26,15 @@ public abstract class MinecraftMixin {
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void ashy$holdMining(boolean down, CallbackInfo ci) {
         if (down && ClickGuard.holdsMining()) ci.cancel();
+    }
+
+    @Inject(method = "handleKeybinds", at = @At("HEAD"))
+    private void ashy$blinkKeys(CallbackInfo ci) {
+        Blink.onKeybinds();
+    }
+
+    @Inject(method = "renderFrame", at = @At("HEAD"))
+    private void ashy$blinkFrame(CallbackInfo ci) {
+        TickBlink.onFrame();
     }
 }

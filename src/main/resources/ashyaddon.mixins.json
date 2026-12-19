@@ -17,6 +17,8 @@
     "ChatComponentAccessor",
     "ClientboundMoveEntityPacketAccessor",
     "ClientLevelMixin",
+    "ClientPacketListenerMixin",
+    "ConnectionMixin",
     "DeltaTrackerTimerMixin",
     "DungeonRoomMixin",
     "EntityMixin",
