@@ -223,8 +223,9 @@ object AshySimonSays : Module(
         val yawGap = RotationUtils.wrapDegrees(exact[0] - step[0])
         val pitchGap = exact[1] - step[1]
         if (abs(yawGap) <= 1f && abs(pitchGap) <= 1f) step = floatArrayOf(step[0] + yawGap, exact[1])
-        val yaw = step[0]
-        val pitch = Mth.clamp(step[1], -90f, 90f)
+        // rounded like SilentAim will, or a held aim would look like a new one every tick
+        val yaw = RotationUtils.mouseStep(player.yRotLast, step[0])
+        val pitch = Mth.clamp(RotationUtils.mouseStep(player.xRotLast, step[1]), -90f, 90f)
         val unchanged = aiming && SilentAim.active && abs(SilentAim.yaw - yaw) < 0.001f && abs(SilentAim.pitch - pitch) < 0.001f
         if (!unchanged && SilentAim.set(yaw, pitch, this)) {
             aiming = true

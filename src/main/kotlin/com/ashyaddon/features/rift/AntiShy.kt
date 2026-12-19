@@ -25,8 +25,8 @@ object AntiShy : Module(
 
     init {
         on<TickStartEvent> {
-            val player = mc.player ?: return@on letGo(null)
-            val line = nearestLine(player) ?: return@on letGo(player)
+            val player = mc.player ?: return@on letGo()
+            val line = nearestLine(player) ?: return@on letGo()
             val away = RotationUtils.look(player.eyePosition, line.position())[0] + 180f
             val wireYaw = player.yRotLast
             val wirePitch = player.xRotLast
@@ -37,12 +37,12 @@ object AntiShy : Module(
                 yawStep = (yawStep / gcd).roundToInt() * gcd
                 pitchStep = (pitchStep / gcd).roundToInt() * gcd
             }
-            holding = SilentAim.set(wireYaw + yawStep, (wirePitch + pitchStep).coerceIn(-90f, 90f), this, true)
+            holding = SilentAim.set(wireYaw + yawStep, (wirePitch + pitchStep).coerceIn(-90f, 90f), this)
         }
     }
 
     override fun onDisable() {
-        letGo(mc.player)
+        letGo()
         super.onDisable()
     }
 
@@ -53,16 +53,9 @@ object AntiShy : Module(
             ?.minByOrNull { it.distanceToSqr(player) }
     }
 
-    private fun letGo(player: LocalPlayer?) {
+    private fun letGo() {
         if (!holding) return
         holding = false
         SilentAim.release(this)
-        if (player == null) return
-        // keep the camera yaw continuous with what the server last saw
-        val shift = RotationUtils.continuous(player, player.yRot) - player.yRot
-        if (shift != 0f) {
-            player.yRot += shift
-            player.yRotO += shift
-        }
     }
 }

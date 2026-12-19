@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack
 
 /** Uses a Spirit Leap from the hotbar without changing the held slot, then picks a player in its menu. */
 object SpiritLeap {
-    private const val MENU_WAIT_TICKS = 20
+    private const val MENU_WAIT_TICKS = 30
     private var pendingName: String? = null
     private var waited = 0
 
@@ -24,6 +24,7 @@ object SpiritLeap {
             if (screen.title.string !in setOf("Spirit Leap", "Teleport to Player")) return@on
             val slot = screen.menu.slots.subList(11, 16).firstOrNull { it.item.hoverName.string.noControlCodes.substringAfter(' ').equals(name, true) }
                 ?: return@on
+            if (!InvActions.ready(100, 100)) return@on
             mc.player?.clickSlot(slot.index)
             pendingName = null
         }
@@ -43,7 +44,7 @@ object SpiritLeap {
         val slot = (0..8).firstOrNull { isLeap(player.inventory.getItem(it)) } ?: return false.also { ashyMessage("No Spirit Leap on your hotbar.") }
         pendingName = name
         waited = 0
-        SilentSwap.useSlot(slot, "leap", { mc.gameMode?.useItem(player, InteractionHand.MAIN_HAND) }, { pendingName = null })
+        SilentSwap.useSlot(slot, { mc.gameMode?.useItem(player, InteractionHand.MAIN_HAND) }, { pendingName = null })
         return true
     }
 }

@@ -36,12 +36,15 @@ object MoveFixModule : Module(
     private var ticks = 0L
     private var airborneAt = -1000L
     private var holding = false
+    private var clickedAt = -1000L
+    // a tick to let go, a tick for the click
+    private const val CLICK_TICKS = 2L
 
     init {
         on<TickStartEvent> {
             ticks++
             val self = mc.player
-            if (self == null || mc.level == null) return@on drop()
+            if (self == null || mc.level == null || ticks - clickedAt <= CLICK_TICKS) return@on drop()
             if (mode == Mode.FUNNY) spin(self) else strafe(self)
         }
     }
@@ -105,6 +108,12 @@ object MoveFixModule : Module(
             options.keyJump.isDown -> "jumping"
             else -> null
         }
+    }
+
+    /** A click belongs to the camera's rotation, so the turn has to end first. True while it hasn't. */
+    fun letGoForClick(): Boolean {
+        if (holding) clickedAt = ticks
+        return holding
     }
 
     private fun drop() {

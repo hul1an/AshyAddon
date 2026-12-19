@@ -1,5 +1,6 @@
 package com.ashyaddon.features.dungeon
 
+import com.ashyaddon.utils.Hotbar
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
 import com.ashyaddon.utils.KeyState
@@ -15,10 +16,7 @@ import com.odtheking.odin.features.Category
 import com.odtheking.odin.features.Module
 import com.odtheking.odin.utils.noControlCodes
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.core.BlockPos
-import net.minecraft.core.Direction
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket
-import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.phys.Vec3
 
@@ -124,10 +122,8 @@ object StormBow : Module(
     }
 
     private fun releaseBow(self: LocalPlayer) {
-        val connection = mc.connection ?: return
-        if (!holding(self, bow.trim())) return
-        self.releaseUsingItem()
-        connection.send(ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM, BlockPos.ZERO, Direction.DOWN))
+        if (!self.isUsingItem || !holding(self, bow.trim())) return
+        mc.gameMode?.releaseUsingItem(self)
         self.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 1.5f)
         swapTickDelay = 2
     }
@@ -146,8 +142,7 @@ object StormBow : Module(
                 if (wanted.isNotEmpty()) {
                     val slot = (0 until 9).firstOrNull { val stack = self.inventory.getItem(it); !stack.isEmpty && wanted in stack.hoverName.string.lowercase() }
                     if (slot != null && self.inventory.selectedSlot != slot) {
-                        self.inventory.selectedSlot = slot
-                        mc.gameMode?.ensureHasSentCarriedItem()
+                        Hotbar.select(slot)
                     }
                 }
                 releaseUse()

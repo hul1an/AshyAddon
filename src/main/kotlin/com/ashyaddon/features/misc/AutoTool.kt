@@ -1,5 +1,6 @@
 package com.ashyaddon.features.misc
 
+import com.ashyaddon.utils.Hotbar
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.utils.ScoreboardUtils
@@ -38,7 +39,7 @@ object AutoTool : Module(
             val best = bestSlot(inventory, state)
             if (best == inventory.selectedSlot) return@on
             if (originalSlot < 0) originalSlot = inventory.selectedSlot
-            inventory.selectedSlot = best
+            Hotbar.select(best)
             switchedTo = best
         }
     }
@@ -81,7 +82,7 @@ object AutoTool : Module(
     }
 
     private fun switchBack(self: LocalPlayer) {
-        if (originalSlot >= 0 && self.inventory.selectedSlot == switchedTo) self.inventory.selectedSlot = originalSlot
+        if (originalSlot >= 0 && self.inventory.selectedSlot == switchedTo) Hotbar.select(originalSlot)
         forget()
     }
 

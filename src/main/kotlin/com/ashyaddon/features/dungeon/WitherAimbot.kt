@@ -64,6 +64,7 @@ object WitherAimbot : Module(
                 headingOnWire = false
                 return@on
             }
+            SilentAim.followClicks(this@WitherAimbot)
             val serverTick = ServerClock.ticks
             val sentRay = eye.add(RotationUtils.dir(self.yRotLast, self.xRotLast).scale(128.0))
             val facing = target.boundingBox.inflate(0.25).clip(eye, sentRay).isPresent
@@ -93,16 +94,7 @@ object WitherAimbot : Module(
     }
 
     private fun releaseAim() {
-        val held = SilentAim.heldBy(this)
         SilentAim.release(this)
-        val self = mc.player
-        if (held && self != null) {
-            val shift = RotationUtils.continuous(self, self.yRot) - self.yRot
-            if (shift != 0f) {
-                self.yRot += shift
-                self.yRotO += shift
-            }
-        }
         targetId = -1
         headingOnWire = false
     }
