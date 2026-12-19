@@ -34,6 +34,7 @@ object VampireMacro : Module(
     private val cps by NumberSetting("CPS", 9.0, 4.0..11.5, 0.5, desc = "Clicks a second on the boss, its Clotgoyles and the Killer Spring.")
     private val aimSpeed by NumberSetting("Aim Speed", 40.0, 10.0..100.0, 5.0, desc = "How fast your aim turns onto the target. Lower is smoother.", unit = "%")
     private val slamLock by NumberSetting("Leave Skulls After", 2.2, 1.0..4.0, 0.1, desc = "How long to stand on the skulls once the boss is in the air. Too short and he follows you off them.", unit = "s")
+    private val phaseSkip by NumberSetting("Phase Skip Threshold", 950.0, 0.0..1500.0, 50.0, desc = "Killer Springs and Clotgoyles that show up with the boss below this much health are ignored, to just finish him. 0 never ignores them.", unit = " HP")
     private val area by SelectorSetting("Boss Area", Area.ANYWHERE, desc = "Where to spawn the boss. Nebula is stopped about 2 kills early and the last vampires are killed there. Anywhere lets Nebula spawn it.")
     private val saveArea by ActionSetting("Save Area Here", desc = "Saves where you're standing as the Boss Area picked above.") { saveSpot() }
     private val spots by MapSetting("Boss Spots", mutableMapOf<String, List<Double>>())
@@ -53,7 +54,7 @@ object VampireMacro : Module(
 
     private const val NEBULA = "n macro Vampiric Melon Macro"
 
-    private val fight = VampireFight({ cps }, { aimSpeed }, { slamLock })
+    private val fight = VampireFight({ cps }, { aimSpeed }, { slamLock }, { phaseSkip })
     private val call = MaddoxCall()
     private val progress = QuestProgress()
     private var state = State.STARTING
@@ -67,6 +68,9 @@ object VampireMacro : Module(
     private var areaReached = false
     private var questStarted = false
     private var noQuestTicks = 0
+    private var bossId = -1
+    private var guessId = -1
+    private var guessTicks = 0
     private var link: Connection? = null
 
     init {
@@ -82,7 +86,7 @@ object VampireMacro : Module(
                 return@on
             }
             if (mc.gui.screen() != null) return@on fight.letGo()
-            val boss = SlayerBoss.sightings().firstOrNull { it.part() == SlayerBoss.Part.BLOODFIEND && it.mine() }
+            val boss = ownBoss()
             when (state) {
                 State.STARTING -> go(if (boss != null) State.FIGHTING else if (questMissing()) State.CALLING else State.FARMING)
                 State.FARMING -> {
@@ -196,6 +200,17 @@ object VampireMacro : Module(
         else fight.tick(self, boss)
     }
 
+    /** The boss with our name on it. A guess only counts once it's had time to show someone else's. */
+    private fun ownBoss(): SlayerBoss.Sighting? {
+        val bosses = SlayerBoss.sightings().filter { it.part() == SlayerBoss.Part.BLOODFIEND }
+        bosses.firstOrNull { it.owned() }?.let { bossId = it.body().id }
+        bosses.firstOrNull { it.body().id == bossId }?.let { return it }
+        val guess = bosses.firstOrNull { it.mine() } ?: return null
+        guessTicks = if (guess.body().id == guessId) guessTicks + 1 else 0
+        guessId = guess.body().id
+        return guess.takeIf { guessTicks >= GUESS_TICKS }
+    }
+
     /** We're at the vampires without a quest to kill them for. */
     private fun questMissing() = ScoreboardUtils.contains("stillgore") && (!ScoreboardUtils.contains("bloodfiend") || ScoreboardUtils.contains("boss slain"))
 
@@ -244,4 +259,5 @@ object VampireMacro : Module(
     private const val WALK_MS = 120_000L
     private const val KILLS_LEFT = 2.0
     private const val SIDEBAR_TICKS = 100
+    private const val GUESS_TICKS = 40
 }

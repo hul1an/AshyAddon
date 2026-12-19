@@ -29,7 +29,8 @@ import kotlin.random.Random
 internal class VampireFight(
     private val cps: () -> Double,
     private val aimSpeed: () -> Double,
-    private val slamLock: () -> Double
+    private val slamLock: () -> Double,
+    private val phaseSkip: () -> Double
 ) {
     private val aim = SmoothAim { 6 / aimSpeed() }
     private val walker = PathWalker()
@@ -99,7 +100,7 @@ internal class VampireFight(
         val boss = sighting.body()
         val near = self.level().getEntities(self, boss.boundingBox.inflate(FIGHT_RANGE)) { ours(it, boss) }
         // he can be killed from here before anything new he brings out matters
-        val lastPhase = sighting.health() in 0.0..<LAST_PHASE
+        val lastPhase = sighting.health() in 0.0..<phaseSkip()
         springs = near.filter { isSpring(it) && !seen.getOrPut(it.id) { lastPhase } }
 
         val now = near.filter { it !is LivingEntity || it is ArmorStand }
@@ -236,7 +237,6 @@ internal class VampireFight(
         // skull texture of the Killer Spring's candles
         const val SPRING_SKIN = "77f7a7bc8ac86f23ca7bf98afeb76960227e1832fe209a3026f6ceb8bde74f54"
         const val FIGHT_RANGE = 24.0
-        const val LAST_PHASE = 950.0
         // higher than a jump or a knock goes
         const val UP = 1.5
         const val UP_TICKS = 4

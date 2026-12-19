@@ -553,6 +553,7 @@ public final class SlayerBoss {
          health,
          maxHealth(named.part(), tier),
          mine,
+         owned,
          immune,
          shield,
          named.hits(),
@@ -698,6 +699,8 @@ public final class SlayerBoss {
       double health,
       double maxHealth,
       boolean mine,
+      // our name is on its "Spawned by" line; mine can also be a guess
+      boolean owned,
       boolean immune,
       SlayerBoss.Attunement attunement,
       int hits,
