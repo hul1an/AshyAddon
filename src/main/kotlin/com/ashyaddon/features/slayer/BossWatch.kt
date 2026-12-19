@@ -22,6 +22,9 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
 
     var springs: List<Entity> = emptyList()
         private set
+    /** Blood Ichors, which only his own Twinclaws can break, the oldest first. */
+    var ichors: List<Entity> = emptyList()
+        private set
     /** The living ones worth killing. */
     var clotgoyles: List<Entity> = emptyList()
         private set
@@ -53,6 +56,8 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
     private val ignored = HashMap<Int, Boolean>()
     private var clottingUntil = 0
     private var springUntil = 0
+    private var ichorUntil = 0
+    private val ichorSince = HashMap<Int, Int>()
     private var nameTag: Entity? = null
     private var health = Double.MAX_VALUE
     private var last: Vec3? = null
@@ -67,6 +72,9 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
 
     fun reset() {
         springs = emptyList()
+        ichors = emptyList()
+        ichorSince.clear()
+        ichorUntil = 0
         clotgoyles = emptyList()
         skulls = emptyList()
         alive = emptyMap()
@@ -177,7 +185,19 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         seconds(CLOTTING, timers)?.let { clottingUntil = ticks + (it * 20).toInt() + CLOT_TICKS }
         seconds(KILLER_SPRING, timers)?.let { if (it > SPRING_NEW) springUntil = ticks + 5 }
 
-        val candles = near.filter { isSpring(it) }
+        seconds(ICHOR, timers)?.let { ichorUntil = ticks + (it * 20).toInt() + ICHOR_TICKS }
+        // they kill us, so with no other boss around it doesn't take his countdown to call one ours
+        val alone = SlayerBoss.sightings().none { it.part() == SlayerBoss.Part.BLOODFIEND && it.body() !== body && !it.owned() }
+        val blood = near.filter { wears(it, ICHOR_SKIN) }
+        if (alone || ticks <= ichorUntil) blood.forEach { claim(it, at, body, false) }
+        for (one in blood) if (ignored[one.id] == false && ichorSince.putIfAbsent(one.id, ticks) == null)
+            FightLog.say("[Vampire Macro] Blood Ichor ${one.id} at ${"%.1f %.1f %.1f".format(one.x, one.y, one.z)}, ${"%.1f".format(flat(one.position(), at))} from him")
+        for (id in ichorSince.keys.filter { id -> blood.none { it.id == id } })
+            FightLog.say("[Vampire Macro] Blood Ichor $id gone after ${"%.1f".format((ticks - ichorSince.remove(id)!!) / 20.0)}s")
+        ichors = blood.filter { it.id in ichorSince }.sortedBy { ichorSince[it.id] }
+
+        // something that can't be clicked isn't it
+        val candles = near.filter { it.boundingBox.size > 0.0 && wears(it, SPRING_SKIN) }
         for (one in candles) {
             // the rest of a tower that's already his
             if (springs.any { flat(it.position(), one.position()) < 1.0 }) ignored.putIfAbsent(one.id, false)
@@ -202,6 +222,9 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         skulls = if (lastPhase && died.isEmpty()) emptyList() else labelled.ifEmpty { died.values.map { it.at } }
     }
 
+    /** Seconds until this ichor goes off. */
+    fun left(ichor: Entity) = ICHOR_SECONDS - (ticks - (ichorSince[ichor.id] ?: ticks)) / 20.0
+
     private fun seconds(move: Regex, timers: List<String>) = timers.firstNotNullOfOrNull { move.find(it) }?.let { it.groupValues[1].toDouble() }
 
     /** Marks a new mob as his. Whose it is can't be told later on: another boss has no body to go by while it's a bat. */
@@ -223,10 +246,10 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
             flat(it.body().position(), entity.position()) < flat(at, entity.position())
     }
 
-    private fun isSpring(entity: Entity): Boolean {
-        if (entity !is ArmorStand || !entity.isAlive || entity.boundingBox.size <= 0.0) return false
+    private fun wears(entity: Entity, skin: String): Boolean {
+        if (entity !is ArmorStand || !entity.isAlive) return false
         val textures = entity.getItemBySlot(EquipmentSlot.HEAD).get(DataComponents.PROFILE)?.partialProfile()?.properties()?.get("textures") ?: return false
-        return NickLookups.skinHash(textures) == SPRING_SKIN
+        return NickLookups.skinHash(textures) == skin
     }
 
     /** Writes a step of Stonewrath to the game log, next to the tags. */
@@ -239,6 +262,10 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
     private companion object {
         // skull texture of the Killer Spring's candles
         const val SPRING_SKIN = "77f7a7bc8ac86f23ca7bf98afeb76960227e1832fe209a3026f6ceb8bde74f54"
+        // and of the Blood Ichor, as SkyHanni knows it
+        const val ICHOR_SKIN = "c0340923a6de4825a176813d133503eff186db0896e32b6704928c2a2bf68422"
+        const val ICHOR_SECONDS = 25.0
+        const val ICHOR_TICKS = 60
         const val RANGE = 24.0
         const val BAT_RANGE = 4.0
         // higher than a jump or a knock goes
@@ -266,6 +293,7 @@ internal class BossWatch(private val phaseSkip: () -> Double) {
         val STONEWRATH = Regex("STONEWRATH ([\\d.]+)s")
         // Resurrect gets the dead ones back up
         val CLOTTING = Regex("(?:CLOTTING|RESURRECT) ([\\d.]+)s")
+        val ICHOR = Regex("ICHOR ([\\d.]+)s")
         val KILLER_SPRING = Regex("KILLER SPRING ([\\d.]+)s")
     }
 }
