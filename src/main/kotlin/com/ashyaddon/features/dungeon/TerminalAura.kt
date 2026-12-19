@@ -1,5 +1,7 @@
 package com.ashyaddon.features.dungeon
 
+import net.minecraft.world.phys.HitResult
+import com.ashyaddon.utils.ClickGuard
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
 import com.ashyaddon.utils.RotationUtils
@@ -23,10 +25,8 @@ import com.odtheking.odin.utils.skyblock.dungeon.terminals.TerminalUtils
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket
-import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.decoration.ArmorStand
-import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.acos
@@ -43,14 +43,12 @@ object TerminalAura : Module(
     }
 
     private val mode by SelectorSetting("Mode", Mode.AURA, desc = "Aura opens terminals around you. Triggerbot opens the one your crosshair is on.")
-    private val range by NumberSetting("Terminal Click Range", 4.0, 3.0..5.0, 0.1, desc = "How far away a terminal can be opened from. Nothing past 4 blocks is opened.")
+    private val range by NumberSetting("Terminal Click Range", 4.0, 3.0..5.0, 0.1, desc = "How far away a terminal can be opened from, never past your normal reach.")
     private val fov by NumberSetting("FOV", 180.0, 0.0..180.0, 1.0, desc = "How wide a cone in front of you counts.").withDependency { mode == Mode.AURA }
     private val teleportDelay by NumberSetting("Wait After Teleport", 0.0, 0.0..1000.0, 100.0, desc = "How long to hold off after a teleport before clicking again.", unit = "ms")
     private val reopenDelay by NumberSetting("Reopen Delay", 0.0, 0.0..300.0, 10.0, desc = "How long after you close a terminal yourself before one can be opened again.", unit = "ms")
 
     private const val INACTIVE = "Inactive Terminal"
-    // the server refuses terminal opens past this, whatever your reach
-    private const val HARD_REACH = 4.0
     private const val INTERACT_COOLDOWN_TICKS = 15
     private const val BOX_SHOW_RANGE = 16.0
     private val BOX = Color(0xC0B4C8FF.toInt())
@@ -58,6 +56,7 @@ object TerminalAura : Module(
     @Volatile private var lastTeleport = 0L
     @Volatile private var pending = 0
     private var closedAt = 0L
+    private var clickedOnTick = -1
 
     init {
         onSend<ServerboundContainerClosePacket> {
@@ -74,7 +73,7 @@ object TerminalAura : Module(
             val reach = min(range, self.entityInteractionRange())
             for (stand in terminals()) {
                 if (stand.distanceToSqr(self) > BOX_SHOW_RANGE * BOX_SHOW_RANGE) continue
-                val box = stand.boundingBox.inflate(stand.pickRadius.toDouble())
+                val box = pickBox(stand)
                 val inReach = RotationUtils.closestPoint(box, eye).distanceTo(eye) <= reach
                 drawStyledBox(box, BOX, if (inReach) BoxStyle.FILLED_OUTLINE else BoxStyle.OUTLINE, false)
             }
@@ -82,25 +81,44 @@ object TerminalAura : Module(
 
         on<TickStartEvent> {
             val self = mc.player ?: return@on
-            val gameMode = mc.gameMode ?: return@on
-            if (mc.level == null || !inP3()) return@on
-            if (System.currentTimeMillis() - lastTeleport < teleportDelay) return@on
+            // the aim stays through the movement packet that follows the click
+            if (clickedOnTick != self.tickCount && (pending > 0 || !mayClick())) dropAim()
             if (TerminalUtils.currentTerm != null) return@on run { pending = 0 }
-            if (pending > 0 || self.hasContainerOpen() || mc.gui.screen() != null) return@on
-            if (System.currentTimeMillis() - closedAt < reopenDelay) return@on
-            val eye = SilentAim.sentEye(self)
+            if (pending > 0 || !mayClick()) return@on
+            val reach = min(range, self.entityInteractionRange())
             if (mode == Mode.TRIGGERBOT) {
-                val hit = crosshairTerminal(self, eye) ?: return@on
-                gameMode.interact(self, hit.entity, hit, InteractionHand.MAIN_HAND)
-                pending = INTERACT_COOLDOWN_TICKS
+                dropAim()
+                val hit = (mc.hitResult as? EntityHitResult)?.takeIf { isTerminal(it.entity) } ?: return@on
+                if (hit.location.distanceTo(SilentAim.sentEye(self)) > reach || !ClickGuard.settled()) return@on
+                if (ClickGuard.useOn(hit)) pending = INTERACT_COOLDOWN_TICKS
                 return@on
             }
-            val target = terminals().firstOrNull { distanceTo(it, eye) < min(range, HARD_REACH) && angleTo(self, it) <= fov } ?: return@on
-            val box = target.boundingBox
-            val at = box.clip(self.eyePosition, box.center).orElse(null) ?: return@on
-            gameMode.interact(self, target, EntityHitResult(target, at), InteractionHand.MAIN_HAND)
+            val eye = self.eyePosition
+            val target = terminals().firstOrNull { angleTo(self, it) <= fov && reachable(self, eye, it, reach) } ?: return@on dropAim()
+            val at = if (SilentAim.heldBy(this@TerminalAura)) RotationUtils.sentHit(self, pickBox(target), reach) else null
+            val look = RotationUtils.look(eye, RotationUtils.aimPoint(eye, pickBox(target), reach))
+            if (!SilentAim.set(RotationUtils.continuous(self, look[0]), look[1], this@TerminalAura)) return@on
+            if (at == null || !ClickGuard.useOn(EntityHitResult(target, at))) return@on
+            clickedOnTick = self.tickCount
             pending = INTERACT_COOLDOWN_TICKS
         }
+    }
+
+    private fun mayClick(): Boolean {
+        val self = mc.player ?: return false
+        val now = System.currentTimeMillis()
+        return mc.level != null && inP3() && now - lastTeleport >= teleportDelay && now - closedAt >= reopenDelay &&
+            TerminalUtils.currentTerm == null && !self.hasContainerOpen() && mc.gui.screen() == null
+    }
+
+    private fun dropAim() {
+        SilentAim.release(this)
+        clickedOnTick = -1
+    }
+
+    override fun onDisable() {
+        dropAim()
+        super.onDisable()
     }
 
     override fun onEnable() {
@@ -116,32 +134,18 @@ object TerminalAura : Module(
 
     private fun inP3() = DungeonUtils.inBoss && DungeonUtils.isFloor(7)
 
-    private fun terminals() = mc.level?.entitiesForRendering()?.filterIsInstance<ArmorStand>()?.filter { it.displayName.string.noControlCodes == INACTIVE } ?: emptyList()
+    private fun isTerminal(entity: Entity) = entity is ArmorStand && entity.displayName.string.noControlCodes == INACTIVE
 
-    private fun crosshairTerminal(self: LocalPlayer, eye: Vec3): EntityHitResult? {
-        val level = mc.level ?: return null
-        val reach = min(range, self.entityInteractionRange())
-        val from = self.eyePosition
-        val to = from.add(self.getViewVector(1f).scale(reach + 2.0))
-        val blocked = level.clip(ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, self)).location.distanceToSqr(from)
-        var best: EntityHitResult? = null
-        var bestDistance = Double.MAX_VALUE
-        for (stand in terminals()) {
-            val box = stand.boundingBox.inflate(stand.pickRadius.toDouble())
-            val at = if (box.contains(from)) from else box.clip(from, to).orElse(null) ?: continue
-            if (at.distanceTo(eye) > reach) continue
-            val distance = at.distanceToSqr(from)
-            if (distance <= blocked && distance < bestDistance) {
-                best = EntityHitResult(stand, at)
-                bestDistance = distance
-            }
-        }
-        return best
-    }
+    private fun terminals() = mc.level?.entitiesForRendering()?.filterIsInstance<ArmorStand>()?.filter { isTerminal(it) } ?: emptyList()
 
-    private fun distanceTo(entity: Entity, eye: Vec3): Double {
-        val box = entity.boundingBox.inflate(entity.bbWidth.toDouble())
-        return if (box.contains(eye)) 0.0 else RotationUtils.closestPoint(box, eye).distanceTo(eye)
+    private fun pickBox(entity: Entity) = entity.boundingBox.inflate(entity.pickRadius.toDouble())
+
+    private fun reachable(self: LocalPlayer, eye: Vec3, entity: Entity, reach: Double): Boolean {
+        val box = pickBox(entity)
+        if (RotationUtils.closestPoint(box, eye).distanceTo(eye) > reach) return false
+        val aim = RotationUtils.aimPoint(eye, box, reach)
+        val face = if (box.contains(eye)) eye else box.clip(eye, aim).orElse(aim)
+        return RotationUtils.clip(self, eye, face).type == HitResult.Type.MISS
     }
 
     private fun angleTo(self: LocalPlayer, entity: Entity): Double {

@@ -1,10 +1,11 @@
 package com.ashyaddon.features.variants
 
+import net.minecraft.world.phys.HitResult
+import com.ashyaddon.utils.ClickGuard
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.events.WorldChangeEvent
 import com.ashyaddon.utils.RotationUtils
 import com.ashyaddon.utils.SilentAim
-import com.odtheking.odin.clickgui.settings.RenderableSetting.Companion.withDependency
 import com.odtheking.odin.clickgui.settings.impl.BooleanSetting
 import com.odtheking.odin.clickgui.settings.impl.NumberSetting
 import com.odtheking.odin.clickgui.settings.impl.SelectorSetting
@@ -16,14 +17,13 @@ import net.fabricmc.fabric.api.event.player.UseEntityCallback
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.BlockPos
-import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.decoration.ItemFrame
 import net.minecraft.world.item.Items
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec3
 
-/** Turns the P3 arrow device's frames to the matching known solution, in reach, several clicks at once. */
+/** Turns the P3 arrow device's frames to the matching known solution, in reach, one click a tick. */
 object AshyArrowAlign : Module(
     name = "(A) Arrow Align",
     category = Category.BOSS,
@@ -35,13 +35,12 @@ object AshyArrowAlign : Module(
     }
 
     private val mode by SelectorSetting("Mode", Mode.AURA, desc = "Aura works the whole device. Single Click finishes each frame you click.")
-    private val clickDelay by NumberSetting("Click Delay", 0, 0..3, 1, desc = "Ticks to wait between frames. Zero clicks every tick.", unit = "t").withDependency { mode == Mode.AURA }
+    private val clickDelay by NumberSetting("Click Delay", 2, 1..5, 1, desc = "Ticks between clicks. One clicks every tick.", unit = "t")
     private val dungeonsOnly by BooleanSetting("Dungeons Only", true, desc = "Only works in floor seven phase three.")
 
     private val FRAME_GRID_CORNER = BlockPos(-2, 120, 75)
     private val DEVICE_CENTER = Vec3(0.0, 120.0, 77.0)
     private const val PREDICTION_MS = 1000L
-    private const val REACH = 4.0
     private val SOLUTIONS = arrayOf(
         intArrayOf(7, 7, -1, -1, -1, 1, -1, -1, -1, -1, 1, 3, 3, 3, 3, -1, -1, -1, -1, 1, -1, -1, -1, 7, 1),
         intArrayOf(-1, -1, 7, 7, 5, -1, 7, 1, -1, 5, -1, -1, -1, -1, -1, -1, 7, 5, -1, 1, -1, -1, 7, 7, 1),
@@ -54,12 +53,13 @@ object AshyArrowAlign : Module(
         intArrayOf(-1, -1, -1, -1, -1, -1, 1, -1, 1, -1, 7, 1, 7, 1, 3, 1, -1, 1, -1, 1, -1, -1, -1, -1, -1)
     )
 
-    private val clickedFrames = HashSet<Int>()
     private val clicksRemaining = HashMap<Int, Int>()
     private val recentClicks = HashMap<Int, Long>()
     private var frameRotations: MutableList<Int>? = null
     private var ticksSinceLastClick = 0
     private var atDevice = false
+    private var single = -1
+    private var aimedAt = -1
 
     init {
         UseEntityCallback.EVENT.register { player, _, _, entity, _ ->
@@ -69,24 +69,11 @@ object AshyArrowAlign : Module(
         on<TickStartEvent> {
             val player = mc.player ?: return@on
             val level = mc.level ?: return@on
-            if (!phaseThree(player)) return@on run { atDevice = false }
-            atDevice = atDevice(player)
-            if (!atDevice) return@on clickedFrames.clear()
-            if (mode != Mode.AURA) return@on
+            atDevice = phaseThree(player) && atDevice(player)
+            if (!atDevice || mc.gui.screen() != null) return@on dropAim()
             updateSolver(level)
-            if (clickDelay > 0 && ++ticksSinceLastClick < clickDelay) return@on
-            val eye = player.getEyePosition(1f)
-            for (frame in arrowFrames(level)) {
-                if (frame.id in clickedFrames || eye.distanceTo(frame.position()) > 4.5) continue
-                val index = frameIndex(frame).takeIf { it != -1 } ?: continue
-                val left = clicksRemaining[index]?.takeIf { it > 0 } ?: continue
-                if (!interact(player, frame)) continue
-                repeat(left - 1) { interact(player, frame) }
-                clickedFrames.add(frame.id)
-                predict(index, left)
-                ticksSinceLastClick = 0
-                return@on
-            }
+            ticksSinceLastClick++
+            if (mode == Mode.SINGLE) singleTick() else auraTick(player, level)
         }
         on<WorldChangeEvent> { reset() }
     }
@@ -96,23 +83,54 @@ object AshyArrowAlign : Module(
         super.onDisable()
     }
 
+    /** Your own click on a frame, and each one sent after it, counts here. */
     private fun singleClick(frame: ItemFrame) {
         val index = frameIndex(frame).takeIf { it != -1 } ?: return
-        val now = System.currentTimeMillis()
-        if (recentClicks[index]?.let { now - it < PREDICTION_MS } == true) return
-        recentClicks[index] = now
-        updateSolver(mc.level ?: return)
-        val total = clicksRemaining[index] ?: return
-        // this click is the first one; send the rest the same way
-        repeat(total - 1) { mc.startUseItem() }
-        predict(index, total)
-        clickedFrames.add(frame.id)
+        if (index != single) updateSolver(mc.level ?: return)
+        if (index !in clicksRemaining) return
+        single = index
+        predict(index)
     }
 
-    private fun predict(index: Int, clicks: Int) {
+    private fun singleTick() {
+        dropAim()
+        if (single == -1) return
+        val looked = (mc.hitResult as? EntityHitResult)?.entity as? ItemFrame
+        if (looked == null || frameIndex(looked) != single || single !in clicksRemaining) return run { single = -1 }
+        if (ticksSinceLastClick >= clickDelay && ClickGuard.settled()) mc.startUseItem()
+    }
+
+    private fun auraTick(player: LocalPlayer, level: ClientLevel) {
+        val reach = player.entityInteractionRange()
+        val eye = player.eyePosition
+        val frames = arrowFrames(level).filter { frameIndex(it) in clicksRemaining && inReach(player, eye, it, reach) }
+        val frame = frames.firstOrNull { frameIndex(it) == aimedAt } ?: frames.firstOrNull() ?: return dropAim()
+        val index = frameIndex(frame)
+        val at = if (index == aimedAt && SilentAim.heldBy(this)) RotationUtils.sentHit(player, frame.boundingBox, reach) else null
+        val look = RotationUtils.look(eye, RotationUtils.aimPoint(eye, frame.boundingBox, reach))
+        if (!SilentAim.set(RotationUtils.continuous(player, look[0]), look[1], this)) return
+        aimedAt = index
+        if (at != null && ticksSinceLastClick >= clickDelay && ClickGuard.useOn(EntityHitResult(frame, at))) predict(index)
+    }
+
+    private fun inReach(player: LocalPlayer, eye: Vec3, frame: ItemFrame, reach: Double): Boolean {
+        val box = frame.boundingBox
+        if (RotationUtils.closestPoint(box, eye).distanceTo(eye) > reach) return false
+        val face = box.clip(eye, RotationUtils.aimPoint(eye, box, reach)).orElse(null) ?: return false
+        return RotationUtils.clip(player, eye, face).type == HitResult.Type.MISS
+    }
+
+    private fun dropAim() {
+        SilentAim.release(this)
+        aimedAt = -1
+    }
+
+    private fun predict(index: Int) {
         recentClicks[index] = System.currentTimeMillis()
-        frameRotations?.let { it[index] = (it[index] + clicks) % 8 }
-        clicksRemaining.remove(index)
+        ticksSinceLastClick = 0
+        frameRotations?.let { it[index] = (it[index] + 1) % 8 }
+        val left = (clicksRemaining[index] ?: 1) - 1
+        if (left > 0) clicksRemaining[index] = left else clicksRemaining.remove(index)
     }
 
     private fun phaseThree(player: LocalPlayer): Boolean {
@@ -158,19 +176,9 @@ object AshyArrowAlign : Module(
         }
     }
 
-    private fun interact(player: LocalPlayer, frame: ItemFrame): Boolean {
-        val sentEye = SilentAim.sentEye(player)
-        val reach = frame.boundingBox.inflate(frame.bbWidth.toDouble())
-        val distance = if (reach.contains(sentEye)) 0.0 else RotationUtils.closestPoint(reach, sentEye).distanceTo(sentEye)
-        if (distance >= REACH) return false
-        val box = frame.boundingBox
-        val hit = box.clip(player.eyePosition, box.center).orElse(null) ?: return false
-        mc.gameMode?.interact(player, frame, EntityHitResult(frame, hit), InteractionHand.MAIN_HAND) ?: return false
-        return true
-    }
-
     private fun reset() {
-        clickedFrames.clear()
+        dropAim()
+        single = -1
         ticksSinceLastClick = 0
         atDevice = false
         clicksRemaining.clear()

@@ -1,5 +1,9 @@
 package com.ashyaddon.features.rift
 
+import com.ashyaddon.utils.SilentAim
+import com.ashyaddon.utils.RotationUtils
+import com.ashyaddon.utils.Hotbar
+import com.ashyaddon.utils.ClickGuard
 import com.ashyaddon.Categories
 import com.ashyaddon.events.TickStartEvent
 import com.ashyaddon.utils.InvActions
@@ -11,7 +15,6 @@ import com.odtheking.odin.utils.skyblock.LocationUtils
 import kotlin.math.max
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.BlockPos
-import net.minecraft.core.Direction
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.item.ItemStack
@@ -28,37 +31,45 @@ object AutoJoey : Module(
     private const val HOT_DOG_ID = "HOT_DOG"
     private const val RETRY_TICKS = 10L
     private const val RANGE = 2.0
-    // ticks to let a hotbar refill land before clicking again
-    private const val SETTLE_TICKS = 2L
     private const val FIRST_HOTBAR = 36
 
     private var tick = 0L
-    private var burstAt = Long.MIN_VALUE / 2
+    private var refilling = false
     private val clickedAt = LongArray(9) { Long.MIN_VALUE / 2 }
 
     init {
         on<TickStartEvent> {
             tick++
             val self = mc.player ?: return@on
-            val gameMode = mc.gameMode ?: return@on
-            if (mc.level == null || mc.gui.screen() != null || !LocationUtils.isCurrentArea(Island.Rift)) return@on
-            if ((0 until 36).none { isHotDog(self.inventory.getItem(it)) }) return@on
-            val plate = nearestPlate(self) ?: return@on
-            if (refill(self)) return@on
-            if (tick - burstAt < SETTLE_TICKS) return@on
-            for (slot in 0 until 9) {
-                if (!isHotDog(self.inventory.getItem(slot)) || tick - clickedAt[slot] < RETRY_TICKS) continue
-                self.inventory.selectedSlot = slot
-                gameMode.ensureHasSentCarriedItem()
-                gameMode.startDestroyBlock(plate, Direction.UP)
-                self.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false)
-                clickedAt[slot] = tick
-                return@on
+            if (mc.level == null || mc.gui.screen() != null || !LocationUtils.isCurrentArea(Island.Rift)) return@on stop()
+            if ((0 until 36).none { isHotDog(self.inventory.getItem(it)) }) return@on stop()
+            val plate = nearestPlate(self) ?: return@on stop()
+            if (refill(self) || !InvActions.ready()) return@on SilentAim.release(this@AutoJoey)
+            val held = self.inventory.selectedSlot
+            if (!due(self, held)) {
+                // the hit waits for the next tick, when the server has the new slot
+                return@on Hotbar.select((0 until 9).firstOrNull { due(self, it) } ?: return@on)
             }
+            val reach = self.blockInteractionRange()
+            val hit = if (SilentAim.heldBy(this@AutoJoey)) RotationUtils.sentBlockHit(self, plate, reach) else null
+            val shape = self.level().getBlockState(plate).getShape(self.level(), plate)
+            val look = RotationUtils.look(self.eyePosition, RotationUtils.aimPoint(self.eyePosition, if (shape.isEmpty) AABB(plate) else shape.bounds().move(plate), reach))
+            if (!SilentAim.set(RotationUtils.continuous(self, look[0]), look[1], this@AutoJoey) || hit == null || ClickGuard.blocksPackets()) return@on
+            mc.gameMode?.startDestroyBlock(plate, hit.direction)
+            self.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false)
+            clickedAt[held] = tick
         }
     }
 
+    private fun due(self: LocalPlayer, slot: Int) = isHotDog(self.inventory.getItem(slot)) && tick - clickedAt[slot] >= RETRY_TICKS
+
+    private fun stop() {
+        SilentAim.release(this)
+        refilling = false
+    }
+
     override fun onDisable() {
+        stop()
         clickedAt.fill(Long.MIN_VALUE / 2)
         super.onDisable()
     }
@@ -67,15 +78,17 @@ object AutoJoey : Module(
     private fun refill(self: LocalPlayer): Boolean {
         val menu = self.inventoryMenu
         if (self.containerMenu !== menu || !menu.carried.isEmpty) return false
-        if ((FIRST_HOTBAR until FIRST_HOTBAR + 9).any { isHotDog(menu.getSlot(it).item) }) return false
-        val sources = (9 until 36).filter { isHotDog(menu.getSlot(it).item) }
-        if (sources.isEmpty()) return false
+        val targets = (0 until 9).filter { !isHotDog(menu.getSlot(FIRST_HOTBAR + it).item) }
+        if (targets.size == 9) refilling = true
+        val source = (9 until 36).firstOrNull { isHotDog(menu.getSlot(it).item) }
+        if (!refilling || source == null || targets.isEmpty()) return false.also { refilling = false }
         val motion = self.deltaMovement
         if (!self.onGround() || self.isSprinting || motion.x * motion.x + motion.z * motion.z >= 1.0E-4) return true
-        val targets = (0 until 9).sortedBy { if (menu.getSlot(FIRST_HOTBAR + it).item.isEmpty) 0 else 1 }
-        sources.zip(targets).forEach { (source, hotbar) -> InvActions.click(menu.containerId, source, hotbar, ContainerInput.SWAP) }
-        burstAt = tick
-        clickedAt.fill(Long.MIN_VALUE / 2)
+        if (!InvActions.ready()) return true
+        val hotbar = targets.firstOrNull { menu.getSlot(FIRST_HOTBAR + it).item.isEmpty } ?: targets.first()
+        InvActions.click(menu.containerId, source, hotbar, ContainerInput.SWAP)
+        InvActions.mark(90, 80)
+        clickedAt[hotbar] = Long.MIN_VALUE / 2
         return true
     }
 
