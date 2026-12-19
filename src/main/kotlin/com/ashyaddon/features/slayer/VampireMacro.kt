@@ -33,6 +33,7 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
 import net.minecraft.network.protocol.game.ClientboundSoundPacket
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket
+import net.minecraft.network.protocol.game.ServerboundAttackPacket
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket
 import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket
 import net.minecraft.world.phys.Vec3
@@ -230,6 +231,7 @@ object VampireMacro : Module(
         on<PacketEvent.Send> {
             FightLog.sent(packet)
             survival.sawPacket(packet)
+            (packet as? ServerboundAttackPacket)?.let { fight.attacked(it.entityId()) }
             val command = (packet as? ServerboundChatCommandPacket)?.command() ?: (packet as? ServerboundChatCommandSignedPacket)?.command()
             if (command == NEBULA) {
                 // Nebula takes its command before it gets this far; Hypixel must never see it

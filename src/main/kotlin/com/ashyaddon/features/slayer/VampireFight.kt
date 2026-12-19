@@ -82,7 +82,7 @@ internal class VampireFight(
         if (watch.mania) return mania(self, landing)
         plan.reset()
         val chaser = chasers.nearest
-        // knockback costs more than anything else going on, and they die in a few hits
+        // knockback costs more than anything else going on, and it only takes one hit to land
         val ichor = watch.ichors.firstOrNull()
         if (chaser == null && watch.springs.isNotEmpty() && (ichor == null || watch.left(ichor) > ICHOR_FIRST)) return engage(self, watch.springs, true)
         val living = watch.clotgoyles
@@ -153,7 +153,9 @@ internal class VampireFight(
 
     fun hear(self: LocalPlayer, sound: String, from: Vec3) = watch.hear(self, sound, from)
 
-    fun knocked(self: LocalPlayer, push: Vec3) = chasers.knocked(self, push)
+    fun knocked(self: LocalPlayer, push: Vec3) = chasers.knocked(self, push, !watch.mania)
+
+    fun attacked(id: Int) = chasers.attacked(id)
 
     /** Writes down how a slam that hit us looked. */
     fun slammed(self: LocalPlayer) = watch.record(self, "hit by Stonewrath")
