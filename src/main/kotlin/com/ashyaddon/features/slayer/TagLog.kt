@@ -1,7 +1,5 @@
 package com.ashyaddon.features.slayer
 
-import com.odtheking.odin.OdinMod
-
 /** Writes name tags to the game log as they come, change and go, to tell the boss's phases apart by. */
 internal class TagLog {
     private var shown: Map<Int, String> = emptyMap()
@@ -25,7 +23,7 @@ internal class TagLog {
     private fun shape(text: String) = text.replace(NUMBER, "#")
 
     private fun write(ticks: Int, health: Double, what: String) =
-        OdinMod.logger.info("[Vampire Macro] tag at ${"%.2f".format(ticks / 20.0)}s, ${health.toInt()} HP: $what")
+        FightLog.say("[Vampire Macro] tag at ${"%.2f".format(ticks / 20.0)}s, ${health.toInt()} HP: $what")
 
     private companion object {
         val NUMBER = Regex("\\d[\\d.,]*")

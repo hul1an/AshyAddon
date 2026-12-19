@@ -1,7 +1,6 @@
 package com.ashyaddon.features.slayer
 
 import com.ashyaddon.utils.SlayerBoss
-import com.odtheking.odin.OdinMod
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.AABB
@@ -42,7 +41,7 @@ internal class Chasers {
         if (one !== nearest) return
         chase[one.id] = -AGAIN_TICKS
         nearest = null
-        OdinMod.logger.info("[Vampire Macro] Hit a vampire that was chasing us")
+        FightLog.say("[Vampire Macro] Hit a vampire that was chasing us")
     }
 
     private fun closing(one: Entity, self: LocalPlayer): Boolean {

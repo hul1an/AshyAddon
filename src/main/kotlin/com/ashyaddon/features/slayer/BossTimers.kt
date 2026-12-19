@@ -45,6 +45,11 @@ internal class BossTimers {
     private var clawsLate = 100L
     private var pulseLate = 300L
 
+    /** What's written over him and where, for the fight log. */
+    var text = ""
+        private set
+    val at get() = tag?.position()
+
     /** He's up and it's ours. */
     val fighting get() = tag != null
 
@@ -53,6 +58,7 @@ internal class BossTimers {
         mania = Countdown("MANIA")
         stonewrath = Countdown("STONEWRATH")
         tag = null
+        text = ""
         orderAt = 0
         outsideSince = 0
     }
@@ -68,6 +74,7 @@ internal class BossTimers {
         tag = found
         tagSeen = now
         val texts = found.level().getEntities(self, AABB.ofSize(found.position(), 2.0, 8.0, 2.0)).mapNotNull { SlayerBoss.nametagText(it) }
+        text = texts.joinToString(" | ")
         for (one in listOf(claws, mania, stonewrath)) one.read(texts, now)
         SlayerBoss.sightings().firstOrNull { it.part() == SlayerBoss.Part.BLOODFIEND && it.owned() && it.tier() > 0 }?.let { tier = it.tier().coerceAtMost(5) }
         orderAt = if (!impelled()) 0 else if (orderAt == 0L) now else orderAt
