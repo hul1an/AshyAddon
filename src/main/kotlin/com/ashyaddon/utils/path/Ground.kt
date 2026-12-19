@@ -35,16 +35,20 @@ internal class Ground(private val level: Level) {
         return cells(body.minX, body.minY - 1, body.minZ, body.maxX, body.maxY, body.maxZ) { !it.intersects(body) }
     }
 
-    /** The floor under [spot], for targets in the air. */
+    /** The floor under [spot], for targets in the air; [spot] itself if there's none, or only one with ground in between. */
     fun below(spot: Vec3): Vec3 {
         var high = spot.y + STEP
         repeat(FALL) {
             val feet = stand(spot.x, spot.z, high - 1, high)
-            if (!feet.isNaN()) return Vec3(spot.x, feet, spot.z)
+            if (!feet.isNaN()) return if (open(spot, feet)) Vec3(spot.x, feet, spot.z) else spot
             high--
         }
         return spot
     }
+
+    /** Nothing solid between [spot] and the floor at [feet]. */
+    private fun open(spot: Vec3, feet: Double) =
+        cells(spot.x - EDGE, feet, spot.z - EDGE, spot.x + EDGE, spot.y, spot.z + EDGE) { it.maxY <= feet + EDGE || it.minY >= spot.y }
 
     /** Walking right at [to] gets there without a jump, a wall or a real drop. */
     fun straight(from: Vec3, to: Vec3): Boolean {
